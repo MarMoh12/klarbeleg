@@ -1,0 +1,13 @@
+BRIEFING.md
+CLAUDE.md
+.claude/
+.env
+node_modules/
+dist/
+__pycache__/
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+test-results/
+playwright-report/
