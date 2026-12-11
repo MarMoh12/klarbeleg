@@ -1,0 +1,77 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Hanken Grotesk Variable', sans-serif;
+
+  --color-ink: #14233b;
+  --color-muted: #56647a;
+  --color-line: #dde3ec;
+  --color-field: #8592a6;
+  --color-paper: #f5f7fa;
+  --color-navy: #0f2d57;
+  --color-navy-deep: #0a2245;
+  --color-link: #1d56a8;
+  --color-tint: #e8effa;
+
+  /* Grün nur für freigegeben, Gelb nur für "bitte prüfen", Rot nur für Gesperrtes. */
+  --color-ok: #1b6b45;
+  --color-ok-tint: #e3f3ea;
+  --color-check: #775300;
+  --color-check-tint: #fff2cc;
+  --color-stop: #a3251c;
+  --color-stop-tint: #fce8e6;
+}
+
+@layer base {
+  body {
+    @apply bg-white text-ink antialiased;
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    letter-spacing: -0.015em;
+  }
+
+  button,
+  [role='button'],
+  select {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 3px solid #5b93e0;
+    outline-offset: 2px;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@utility animate-reveal {
+  animation: reveal 0.35s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
