@@ -1,0 +1,939 @@
+openapi: 3.0.3
+info:
+  title: Klarbeleg API
+  version: 1.0.0
+paths:
+  /api/demo/reset/:
+    post:
+      operationId: demo_reset_create
+      description: Basis der Demo-Funktionen. Im Kundenbetrieb gibt es sie nicht.
+      tags:
+      - demo
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+  /api/demo/start/:
+    post:
+      operationId: demo_start_create
+      description: Basis der Demo-Funktionen. Im Kundenbetrieb gibt es sie nicht.
+      tags:
+      - demo
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+  /api/demo/switch-user/:
+    post:
+      operationId: demo_switch_user_create
+      description: Zeigt die Demo aus Sicht einer anderen Person desselben Unternehmens.
+      tags:
+      - demo
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SwitchUserRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+  /api/invoices/:
+    get:
+      operationId: invoices_list
+      description: 'Für alle Ansichten mit fachlichen Daten: liest und schreibt nur
+        im eigenen Bereich.'
+      parameters:
+      - in: query
+        name: filter
+        schema:
+          type: string
+          enum:
+          - all
+          - approved
+          - discount
+          - exported
+          - in_approval
+          - open
+          - overdue
+          - query
+          - reading
+          - received
+          - rejected
+          - review
+          - upcoming
+      - name: page
+        required: false
+        in: query
+        description: Eine Seitenzahl in der paginierten Ergebnismenge.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+      tags:
+      - invoices
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedInvoiceListList'
+          description: ''
+  /api/invoices/{id}/:
+    get:
+      operationId: invoices_retrieve
+      description: 'Für alle Ansichten mit fachlichen Daten: liest und schreibt nur
+        im eigenen Bereich.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Ein UUID-String, der invoice identifiziert.
+        required: true
+      tags:
+      - invoices
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceDetail'
+          description: ''
+  /api/overview/:
+    get:
+      operationId: overview_retrieve
+      tags:
+      - overview
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Overview'
+          description: ''
+  /api/session/:
+    get:
+      operationId: session_retrieve
+      tags:
+      - session
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+  /api/session/login/:
+    post:
+      operationId: session_login_create
+      tags:
+      - session
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+  /api/session/logout/:
+    post:
+      operationId: session_logout_create
+      tags:
+      - session
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+  /api/suppliers/:
+    get:
+      operationId: suppliers_list
+      description: 'Für alle Ansichten mit fachlichen Daten: liest und schreibt nur
+        im eigenen Bereich.'
+      tags:
+      - suppliers
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Supplier'
+          description: ''
+  /api/users/:
+    get:
+      operationId: users_list
+      description: 'Für alle Ansichten mit fachlichen Daten: liest und schreibt nur
+        im eigenen Bereich.'
+      tags:
+      - users
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ManagedUser'
+          description: ''
+    post:
+      operationId: users_create
+      description: 'Für alle Ansichten mit fachlichen Daten: liest und schreibt nur
+        im eigenen Bereich.'
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManagedUserRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManagedUser'
+          description: ''
+  /api/users/{id}/:
+    patch:
+      operationId: users_partial_update
+      description: 'Für alle Ansichten mit fachlichen Daten: liest und schreibt nur
+        im eigenen Bereich.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Ein UUID-String, der user identifiziert.
+        required: true
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedManagedUserRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManagedUser'
+          description: ''
+components:
+  schemas:
+    ActionEnum:
+      enum:
+      - received
+      - changed
+      - submitted
+      - approved
+      - rejected
+      - queried
+      - exported
+      type: string
+      description: |-
+        * `received` - Rechnung eingegangen
+        * `changed` - Angaben geändert
+        * `submitted` - Zur Freigabe gegeben
+        * `approved` - Freigegeben
+        * `rejected` - Abgelehnt
+        * `queried` - Rückfrage gestellt
+        * `exported` - Exportiert
+    AuditEntry:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        action:
+          allOf:
+          - $ref: '#/components/schemas/ActionEnum'
+          readOnly: true
+        action_label:
+          type: string
+          readOnly: true
+        actor_name:
+          type: string
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - action
+      - action_label
+      - actor_name
+      - created_at
+      - id
+      - note
+    DueDay:
+      type: object
+      properties:
+        count:
+          type: integer
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        date:
+          type: string
+          format: date
+      required:
+      - count
+      - date
+      - total
+    Figure:
+      type: object
+      properties:
+        count:
+          type: integer
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+      required:
+      - count
+      - total
+    InvoiceDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+          title: Rechnungsnummer
+        supplier_name:
+          type: string
+          readOnly: true
+          default: ''
+        status:
+          allOf:
+          - $ref: '#/components/schemas/InvoiceStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        invoice_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: Rechnungsdatum
+        due_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: Fällig am
+        gross_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+          title: Brutto
+        cost_center_label:
+          type: string
+          readOnly: true
+        discount_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+          title: Skonto in Prozent
+        discount_until:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: Skonto bis
+        discount_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        is_overdue:
+          type: boolean
+          readOnly: true
+        is_discount_at_risk:
+          type: boolean
+          readOnly: true
+        received_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Eingegangen am
+        net_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+          title: Netto
+        tax_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+          title: Steuer
+        iban:
+          type: string
+          readOnly: true
+        captured_by_name:
+          type: string
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoiceLine'
+          readOnly: true
+        audit_entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditEntry'
+          readOnly: true
+      required:
+      - audit_entries
+      - captured_by_name
+      - cost_center_label
+      - discount_amount
+      - discount_percent
+      - discount_until
+      - due_date
+      - gross_amount
+      - iban
+      - id
+      - invoice_date
+      - is_discount_at_risk
+      - is_overdue
+      - lines
+      - net_amount
+      - number
+      - received_at
+      - status
+      - status_label
+      - supplier_name
+      - tax_amount
+    InvoiceLine:
+      type: object
+      properties:
+        position:
+          type: integer
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+          title: Bezeichnung
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          readOnly: true
+          title: Menge
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Einzelpreis
+        net_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Netto
+        tax_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Steuersatz
+      required:
+      - description
+      - net_amount
+      - position
+      - quantity
+      - tax_rate
+      - unit_price
+    InvoiceList:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+          title: Rechnungsnummer
+        supplier_name:
+          type: string
+          readOnly: true
+          default: ''
+        status:
+          allOf:
+          - $ref: '#/components/schemas/InvoiceStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        invoice_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: Rechnungsdatum
+        due_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: Fällig am
+        gross_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+          title: Brutto
+        cost_center_label:
+          type: string
+          readOnly: true
+        discount_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+          title: Skonto in Prozent
+        discount_until:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: Skonto bis
+        discount_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        is_overdue:
+          type: boolean
+          readOnly: true
+        is_discount_at_risk:
+          type: boolean
+          readOnly: true
+        received_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Eingegangen am
+      required:
+      - cost_center_label
+      - discount_amount
+      - discount_percent
+      - discount_until
+      - due_date
+      - gross_amount
+      - id
+      - invoice_date
+      - is_discount_at_risk
+      - is_overdue
+      - number
+      - received_at
+      - status
+      - status_label
+      - supplier_name
+    InvoiceStatusEnum:
+      enum:
+      - received
+      - reading
+      - review
+      - in_approval
+      - query
+      - approved
+      - exported
+      - rejected
+      type: string
+      description: |-
+        * `received` - Eingegangen
+        * `reading` - Wird gelesen
+        * `review` - Zu prüfen
+        * `in_approval` - In Freigabe
+        * `query` - Rückfrage
+        * `approved` - Freigegeben
+        * `exported` - Exportiert
+        * `rejected` - Abgelehnt
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+      required:
+      - email
+      - password
+    ManagedUser:
+      type: object
+      description: Benutzerverwaltung durch die Administration.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        first_name:
+          type: string
+          maxLength: 150
+        last_name:
+          type: string
+          maxLength: 150
+        full_name:
+          type: string
+          readOnly: true
+        email:
+          type: string
+          format: email
+          maxLength: 150
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          title: Rolle
+        role_label:
+          type: string
+          readOnly: true
+        job_title:
+          type: string
+          title: Funktion
+          maxLength: 100
+        is_active:
+          type: boolean
+          title: Aktiv
+          description: Legt fest, ob dieser Benutzer aktiv ist. Kann deaktiviert werden,
+            anstatt Benutzer zu löschen.
+      required:
+      - email
+      - first_name
+      - full_name
+      - id
+      - last_name
+      - role
+      - role_label
+    ManagedUserRequest:
+      type: object
+      description: Benutzerverwaltung durch die Administration.
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 150
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          title: Rolle
+        job_title:
+          type: string
+          title: Funktion
+          maxLength: 100
+        is_active:
+          type: boolean
+          title: Aktiv
+          description: Legt fest, ob dieser Benutzer aktiv ist. Kann deaktiviert werden,
+            anstatt Benutzer zu löschen.
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          description: Startpasswort, nur beim Anlegen im Kundenbetrieb.
+      required:
+      - email
+      - first_name
+      - last_name
+      - role
+    Overview:
+      type: object
+      properties:
+        today:
+          type: string
+          format: date
+        open:
+          $ref: '#/components/schemas/Figure'
+        overdue:
+          $ref: '#/components/schemas/Figure'
+        discount:
+          $ref: '#/components/schemas/Figure'
+        upcoming:
+          $ref: '#/components/schemas/Figure'
+        due_days:
+          type: array
+          items:
+            $ref: '#/components/schemas/DueDay'
+        task_count:
+          type: integer
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoiceList'
+      required:
+      - discount
+      - due_days
+      - open
+      - overdue
+      - task_count
+      - tasks
+      - today
+      - upcoming
+    PaginatedInvoiceListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoiceList'
+    PatchedManagedUserRequest:
+      type: object
+      description: Benutzerverwaltung durch die Administration.
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 150
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          title: Rolle
+        job_title:
+          type: string
+          title: Funktion
+          maxLength: 100
+        is_active:
+          type: boolean
+          title: Aktiv
+          description: Legt fest, ob dieser Benutzer aktiv ist. Kann deaktiviert werden,
+            anstatt Benutzer zu löschen.
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          description: Startpasswort, nur beim Anlegen im Kundenbetrieb.
+    RoleEnum:
+      enum:
+      - accounting
+      - approver
+      - admin
+      type: string
+      description: |-
+        * `accounting` - Buchhaltung
+        * `approver` - Freigabe
+        * `admin` - Administration
+    Session:
+      type: object
+      properties:
+        demo_mode:
+          type: boolean
+        user:
+          allOf:
+          - $ref: '#/components/schemas/User'
+          nullable: true
+        workspace:
+          allOf:
+          - $ref: '#/components/schemas/Workspace'
+          nullable: true
+        demo_users:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+          description: Personen, in deren Rolle man in der Demo wechseln kann.
+      required:
+      - demo_mode
+      - demo_users
+      - user
+      - workspace
+    Supplier:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        category:
+          type: string
+          readOnly: true
+          title: Bereich
+        street:
+          type: string
+          readOnly: true
+          title: Straße
+        postal_code:
+          type: string
+          readOnly: true
+          title: PLZ
+        city:
+          type: string
+          readOnly: true
+          title: Ort
+        vat_id:
+          type: string
+          readOnly: true
+          title: USt-IdNr.
+        ibans:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        invoice_count:
+          type: integer
+          readOnly: true
+        open_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+      required:
+      - category
+      - city
+      - ibans
+      - id
+      - invoice_count
+      - name
+      - open_total
+      - postal_code
+      - street
+      - vat_id
+    SwitchUserRequest:
+      type: object
+      properties:
+        user_id:
+          type: string
+          format: uuid
+      required:
+      - user_id
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        full_name:
+          type: string
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
+          title: Rolle
+        role_label:
+          type: string
+          readOnly: true
+        job_title:
+          type: string
+          readOnly: true
+          title: Funktion
+      required:
+      - full_name
+      - id
+      - job_title
+      - role
+      - role_label
+    Workspace:
+      type: object
+      properties:
+        name:
+          type: string
+          readOnly: true
+          title: Firmenname
+        is_demo:
+          type: boolean
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - expires_at
+      - is_demo
+      - name

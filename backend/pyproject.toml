@@ -1,0 +1,51 @@
+[project]
+name = "klarbeleg"
+version = "0.1.0"
+requires-python = ">=3.13"
+dependencies = [
+    "django>=5.2.20,<5.3",
+    "djangorestframework>=3.18.3,<3.19",
+    "drf-spectacular>=0.30,<0.31",
+    "procrastinate[django]>=3.12,<4",
+    "psycopg[binary,pool]>=3.3,<3.4",
+    "gunicorn>=27,<28",
+    "whitenoise>=6.12,<7",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2",
+    "pytest-django>=4.14",
+    "ruff>=0.17",
+    "mypy>=2.3",
+    "django-stubs>=5.2",
+    "djangorestframework-stubs>=3.16",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+testpaths = ["tests"]
+markers = ["customer_mode: läuft im Kundenbetrieb statt im Demo-Modus"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "DJ", "S", "RUF"]
+ignore = ["RUF012", "RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106"]
+"*/migrations/*" = ["E501"]
+
+[tool.mypy]
+python_version = "3.13"
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+check_untyped_defs = true
+exclude = ["migrations/"]
+
+[tool.django-stubs]
+django_settings_module = "config.settings"

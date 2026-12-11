@@ -1,0 +1,213 @@
+"""Legt Demo-Arbeitsbereiche an und räumt sie wieder weg."""
+
+import uuid
+from datetime import datetime, time, timedelta
+from decimal import Decimal
+
+from django.conf import settings
+from django.db import transaction
+from django.utils import timezone
+
+from audit.models import AuditAction, AuditEntry, build_entry
+from demo import sample_data
+from demo.sample_data import Sample
+from invoices import rules
+from invoices.models import (
+    CostCenter,
+    Invoice,
+    InvoiceLine,
+    InvoiceStatus,
+    Supplier,
+    SupplierIban,
+)
+from workspaces.models import User, Workspace
+from workspaces.services import delete_workspace
+
+
+class DemoFullError(Exception):
+    """Es laufen gerade zu viele Demos gleichzeitig."""
+
+
+def demo_iban(account: int) -> str:
+    """Rechnerisch gültige IBAN mit einer Bankleitzahl, die es nicht gibt."""
+    bban = f"00000000{account:010d}"
+    checksum = 98 - int(f"{bban}131400") % 97
+    return f"DE{checksum:02d}{bban}"
+
+
+@transaction.atomic
+def start_demo(user_key: str = sample_data.DEFAULT_USER) -> User:
+    """Legt einen frischen Arbeitsbereich an und gibt die Person zurück, die angemeldet wird."""
+    if Workspace.objects.filter(is_demo=True).count() >= settings.DEMO_MAX_WORKSPACES:
+        raise DemoFullError
+    workspace = Workspace.objects.create(
+        name=sample_data.COMPANY_NAME,
+        is_demo=True,
+        expires_at=timezone.now() + timedelta(hours=settings.DEMO_LIFETIME_HOURS),
+    )
+    users = create_users(workspace)
+    create_invoices(workspace, users)
+    return users[user_key]
+
+
+@transaction.atomic
+def reset_demo(user: User) -> User:
+    """Ersetzt den Arbeitsbereich durch einen frischen und behält möglichst die Rolle bei."""
+    key = next(
+        (
+            key
+            for key, first, last, _, _ in sample_data.USERS
+            if (first, last) == (user.first_name, user.last_name)
+        ),
+        sample_data.DEFAULT_USER,
+    )
+    delete_workspace(user.workspace)
+    return start_demo(key)
+
+
+def delete_expired_demos() -> int:
+    expired = Workspace.objects.filter(is_demo=True, expires_at__lte=timezone.now())
+    count = 0
+    for workspace in expired:
+        delete_workspace(workspace)
+        count += 1
+    return count
+
+
+def create_users(workspace: Workspace) -> dict[str, User]:
+    users = {}
+    for key, first_name, last_name, role, job_title in sample_data.USERS:
+        user = User(
+            workspace=workspace,
+            username=f"demo-{uuid.uuid4()}",
+            email=f"{first_name}.{last_name}@haselbrueck.example".lower(),
+            first_name=first_name,
+            last_name=last_name,
+            role=role,
+            job_title=job_title,
+        )
+        user.set_unusable_password()
+        users[key] = user
+    User.objects.bulk_create(users.values())
+    return users
+
+
+def create_invoices(workspace: Workspace, users: dict[str, User]) -> None:
+    cost_centers = {
+        number: CostCenter(workspace=workspace, number=number, name=name)
+        for number, name in sample_data.COST_CENTERS
+    }
+    CostCenter.objects.bulk_create(cost_centers.values())
+
+    suppliers: dict[str, Supplier] = {}
+    supplier_cost_centers: dict[str, CostCenter] = {}
+    ibans: dict[str, SupplierIban] = {}
+    for index, row in enumerate(sample_data.SUPPLIERS, start=1):
+        key, name, category, street, postal_code, city, cost_center = row
+        suppliers[key] = Supplier(
+            workspace=workspace,
+            name=name,
+            category=category,
+            street=street,
+            postal_code=postal_code,
+            city=city,
+            vat_id=f"DE{index:09d}",
+        )
+        supplier_cost_centers[key] = cost_centers[cost_center]
+        ibans[key] = SupplierIban(
+            workspace=workspace, supplier=suppliers[key], iban=demo_iban(index * 1117)
+        )
+    Supplier.objects.bulk_create(suppliers.values())
+    SupplierIban.objects.bulk_create(ibans.values())
+
+    invoices: list[Invoice] = []
+    lines: list[InvoiceLine] = []
+    entries: list[AuditEntry] = []
+    for position, sample in enumerate(sample_data.INVOICES):
+        received_at = receipt_time(sample, position)
+        invoice = build_invoice(workspace, sample, received_at)
+        invoice.supplier = suppliers[sample.supplier]
+        invoice.cost_center = supplier_cost_centers[sample.supplier]
+        invoice.iban = ibans[sample.supplier].iban
+        invoice.captured_by = users["accounting"]
+        sample_lines = build_lines(invoice, sample)
+        set_amounts(invoice, sample_lines, sample.tax_rate)
+        invoices.append(invoice)
+        lines.extend(sample_lines)
+        entries.extend(build_history(invoice, sample, users))
+    Invoice.objects.bulk_create(invoices)
+    InvoiceLine.objects.bulk_create(lines)
+    AuditEntry.objects.bulk_create(entries)
+
+
+def receipt_time(sample: Sample, position: int) -> datetime:
+    """Werktäglich wirkende Uhrzeit, aber nie in der Zukunft."""
+    day = timezone.localdate() - timedelta(days=sample.received_days_ago)
+    moment = datetime.combine(day, time(8 + position % 3, position * 7 % 60))
+    local = timezone.make_aware(moment)
+    return min(local, timezone.now() - timedelta(minutes=10 + position))
+
+
+def build_invoice(workspace: Workspace, sample: Sample, received_at: datetime) -> Invoice:
+    invoice_date = timezone.localdate(received_at) - timedelta(days=1)
+    invoice = Invoice(
+        workspace=workspace,
+        status=sample.status,
+        number=sample.number,
+        invoice_date=invoice_date,
+        due_date=invoice_date + timedelta(days=sample.payment_days),
+        received_at=received_at,
+    )
+    if sample.discount:
+        percent, days = sample.discount
+        invoice.discount_percent = Decimal(percent)
+        invoice.discount_until = invoice_date + timedelta(days=days)
+    return invoice
+
+
+def build_lines(invoice: Invoice, sample: Sample) -> list[InvoiceLine]:
+    return [
+        InvoiceLine(
+            workspace=invoice.workspace,
+            invoice=invoice,
+            position=position,
+            description=description,
+            quantity=Decimal(quantity),
+            unit_price=Decimal(unit_price),
+            net_amount=rules.round_money(Decimal(quantity) * Decimal(unit_price)),
+            tax_rate=sample.tax_rate,
+        )
+        for position, (description, quantity, unit_price) in enumerate(sample.lines, start=1)
+    ]
+
+
+def set_amounts(invoice: Invoice, lines: list[InvoiceLine], tax_rate: Decimal) -> None:
+    net = sum((line.net_amount for line in lines), Decimal(0))
+    tax = rules.round_money(net * tax_rate / 100)
+    invoice.net_amount, invoice.tax_amount, invoice.gross_amount = net, tax, net + tax
+
+
+def build_history(invoice: Invoice, sample: Sample, users: dict[str, User]) -> list[AuditEntry]:
+    """Protokoll, das zum Status der Rechnung passt."""
+    accounting, ceo = users["accounting"], users["ceo"]
+    steps: list[tuple[AuditAction, User, str]] = [(AuditAction.RECEIVED, accounting, "")]
+    if sample.status != InvoiceStatus.REVIEW:
+        steps.append((AuditAction.SUBMITTED, accounting, ""))
+    if sample.status in {InvoiceStatus.APPROVED, InvoiceStatus.EXPORTED}:
+        steps.append((AuditAction.APPROVED, ceo, ""))
+    if sample.status == InvoiceStatus.EXPORTED:
+        steps.append((AuditAction.EXPORTED, accounting, ""))
+    if sample.status == InvoiceStatus.QUERY:
+        steps.append((AuditAction.QUERIED, users["lead"], sample.note))
+    if sample.status == InvoiceStatus.REJECTED:
+        steps.append((AuditAction.REJECTED, ceo, sample.note))
+    return [
+        build_entry(
+            invoice=invoice,
+            action=action,
+            actor=actor,
+            note=note,
+            created_at=invoice.received_at + timedelta(hours=26 * number),
+        )
+        for number, (action, actor, note) in enumerate(steps)
+    ]

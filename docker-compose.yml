@@ -1,0 +1,60 @@
+# Lokaler Start: docker compose up
+# Die Werte hier sind nur für den eigenen Rechner gedacht, siehe .env.example für den Betrieb.
+name: klarbeleg
+
+x-env: &env
+  SECRET_KEY: ${SECRET_KEY:-nur-fuer-den-lokalen-start}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lokal}
+  DEMO_MODE: ${DEMO_MODE:-true}
+  COOKIE_SECURE: ${COOKIE_SECURE:-false}
+  DEMO_RATE: ${DEMO_RATE:-1000/hour}
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: klarbeleg
+      POSTGRES_USER: klarbeleg
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lokal}
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U klarbeleg"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  web:
+    build: { context: ., target: production }
+    image: klarbeleg
+    environment: *env
+    ports:
+      - "127.0.0.1:${APP_PORT:-8090}:8000"
+    depends_on:
+      db: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health/')"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  worker:
+    image: klarbeleg
+    command: worker
+    environment: *env
+    depends_on:
+      web: { condition: service_healthy }
+
+  # Tests und Prüfungen: docker compose run --rm test
+  test:
+    profiles: [test]
+    build: { context: ., target: dev }
+    environment: *env
+    command: pytest
+    volumes:
+      - ./backend:/app
+    depends_on:
+      db: { condition: service_healthy }
+
+volumes:
+  db:
