@@ -1,28 +1,53 @@
-import { Building2, FileText, Gauge, LogOut, type LucideIcon, Users } from 'lucide-react'
-import { NavLink, Outlet } from 'react-router'
+import {
+  Building2,
+  CircleCheckBig,
+  Ellipsis,
+  FileText,
+  Gauge,
+  LogOut,
+  type LucideIcon,
+  Mail,
+  Settings,
+  Users,
+} from 'lucide-react'
+import { Link, NavLink, Outlet } from 'react-router'
 
 import type { Session } from '../api/client'
 import { useLogout } from '../api/hooks'
 import { DemoBar } from './DemoBar'
-import { Logo } from './ui'
+import { Logo, PageTitle } from './ui'
 
-const NAVIGATION: [string, string, LucideIcon][] = [
-  ['/uebersicht', 'Übersicht', Gauge],
-  ['/rechnungen', 'Rechnungen', FileText],
-  ['/lieferanten', 'Lieferanten', Building2],
-]
+type Item = [path: string, label: string, icon: LucideIcon]
+
+/** Menüpunkte je nach Rolle und Betriebsart. Was jemand nicht darf, sieht er auch nicht. */
+export function navigation(session: Session): Item[] {
+  const role = session.user?.role
+  const items: Item[] = [
+    ['/uebersicht', 'Übersicht', Gauge],
+    ['/rechnungen', 'Rechnungen', FileText],
+  ]
+  if (role === 'approver' || role === 'admin') items.push(['/freigaben', 'Freigaben', CircleCheckBig])
+  if (session.workspace?.is_demo) items.push(['/postausgang', 'Postausgang', Mail])
+  items.push(['/lieferanten', 'Lieferanten', Building2])
+  if (role === 'admin') {
+    items.push(['/benutzer', 'Benutzer', Users], ['/einstellungen', 'Einstellungen', Settings])
+  }
+  return items
+}
+
+const MOBILE_ITEMS = 4
 
 export function AppLayout({ session }: { session: Session }) {
   const logout = useLogout()
   const isDemo = session.workspace?.is_demo ?? false
-  const items: typeof NAVIGATION =
-    session.user?.role === 'admin' ? [...NAVIGATION, ['/benutzer', 'Benutzer', Users]] : NAVIGATION
+  const items = navigation(session)
+  const mobile = items.length > MOBILE_ITEMS + 1 ? items.slice(0, MOBILE_ITEMS) : items
 
   return (
     <div className="flex min-h-dvh flex-col">
       <a
         href="#inhalt"
-        className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-white focus:p-3"
+        className="sr-only focus:not-sr-only focus:absolute focus:z-30 focus:bg-white focus:p-3"
       >
         Zum Inhalt springen
       </a>
@@ -66,15 +91,6 @@ export function AppLayout({ session }: { session: Session }) {
           id="inhalt"
           className="w-full min-w-0 max-w-7xl px-4 pt-6 pb-28 md:px-8 md:pt-9 md:pb-12 lg:px-10"
         >
-          {!isDemo && (
-            <button
-              type="button"
-              onClick={() => logout.mutate()}
-              className="mb-2 font-semibold text-link md:hidden"
-            >
-              Abmelden
-            </button>
-          )}
           <Outlet />
         </main>
       </div>
@@ -83,17 +99,55 @@ export function AppLayout({ session }: { session: Session }) {
         aria-label="Hauptmenü"
         className="fixed inset-x-0 bottom-0 z-10 flex border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
       >
-        {items.map(([to, label, Icon]) => (
-          <NavLink
-            key={to}
-            to={to}
-            className="flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold text-muted aria-[current=page]:text-navy"
-          >
+        {mobile.map(([to, label, Icon]) => (
+          <NavLink key={to} to={to} className={MOBILE_LINK}>
             <Icon size={21} aria-hidden />
             {label}
           </NavLink>
         ))}
+        {(mobile.length < items.length || !isDemo) && (
+          <NavLink to="/mehr" className={MOBILE_LINK}>
+            <Ellipsis size={21} aria-hidden />
+            Mehr
+          </NavLink>
+        )}
       </nav>
     </div>
+  )
+}
+
+const MOBILE_LINK =
+  'flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold text-muted aria-[current=page]:text-navy'
+
+/** Weitere Menüpunkte am Handy. */
+export function MorePage({ session }: { session: Session }) {
+  const logout = useLogout()
+  const rest = navigation(session).slice(MOBILE_ITEMS)
+  return (
+    <>
+      <PageTitle>Mehr</PageTitle>
+      <ul className="divide-y divide-line rounded-xl border border-line">
+        {rest.map(([to, label, Icon]) => (
+          <li key={to}>
+            <Link to={to} className="flex min-h-14 items-center gap-3 px-4 font-semibold">
+              <Icon size={20} className="text-muted" aria-hidden />
+              {label}
+            </Link>
+          </li>
+        ))}
+        {!session.workspace?.is_demo && (
+          <li>
+            <button
+              type="button"
+              onClick={() => logout.mutate()}
+              className="flex min-h-14 w-full items-center gap-3 px-4 font-semibold text-link"
+            >
+              <LogOut size={20} aria-hidden />
+              Abmelden
+            </button>
+          </li>
+        )}
+      </ul>
+    </>
   )
 }

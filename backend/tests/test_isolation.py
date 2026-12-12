@@ -5,9 +5,11 @@ from django.core.exceptions import ValidationError
 from django.urls import URLPattern, get_resolver
 from rest_framework.test import APIClient
 
+from approvals.views import ApprovalLinkPageView, ApprovalLinkView, MyApprovalsView
 from demo.views import ResetDemoView, StartDemoView, SwitchUserView
 from invoices.models import Invoice, Supplier
 from invoices.views import OverviewView
+from mails.views import ConfirmCodeView, RequestCodeView
 from tests.conftest import client_for, colleague
 from workspaces.access import WorkspaceScoped
 from workspaces.models import Role
@@ -22,6 +24,13 @@ REVIEWED_VIEWS = {
     ResetDemoView,
     SwitchUserView,
     OverviewView,
+    # Zugang über ein zufälliges Token aus der Mail, nicht über die Anmeldung:
+    ApprovalLinkView,
+    ApprovalLinkPageView,
+    # Filtern selbst nach der angemeldeten Person beziehungsweise ihrer Demo:
+    MyApprovalsView,
+    RequestCodeView,
+    ConfirmCodeView,
 }
 
 

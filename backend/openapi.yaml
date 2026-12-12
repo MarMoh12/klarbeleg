@@ -3,6 +3,195 @@ info:
   title: Klarbeleg API
   version: 1.0.0
 paths:
+  /api/approval-rules/:
+    get:
+      operationId: approval_rules_list
+      description: 'Für alle Ansichten mit fachlichen Daten: liest und schreibt nur
+        im eigenen Bereich.'
+      tags:
+      - approval-rules
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ApprovalRule'
+          description: ''
+    post:
+      operationId: approval_rules_create
+      description: 'Für alle Ansichten mit fachlichen Daten: liest und schreibt nur
+        im eigenen Bereich.'
+      tags:
+      - approval-rules
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalRuleRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApprovalRule'
+          description: ''
+  /api/approval-rules/{id}/:
+    delete:
+      operationId: approval_rules_destroy
+      description: 'Für alle Ansichten mit fachlichen Daten: liest und schreibt nur
+        im eigenen Bereich.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der approval rule identifiziert.
+        required: true
+      tags:
+      - approval-rules
+      responses:
+        '204':
+          description: No response body
+  /api/approvals/link/{token}/:
+    get:
+      operationId: approvals_link_retrieve
+      description: |-
+        Freigabe über den Link aus der Mail, ohne Anmeldung.
+
+        Das Token ist zufällig, nur sein Prüfwert ist gespeichert. Es gilt sieben Tage und nur für
+        einen Schritt einer Rechnung. Der Abruf allein entscheidet nichts, erst der POST.
+      parameters:
+      - in: path
+        name: token
+        schema:
+          type: string
+        required: true
+      tags:
+      - approvals
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApprovalLink'
+          description: ''
+    post:
+      operationId: approvals_link_create
+      description: |-
+        Freigabe über den Link aus der Mail, ohne Anmeldung.
+
+        Das Token ist zufällig, nur sein Prüfwert ist gespeichert. Es gilt sieben Tage und nur für
+        einen Schritt einer Rechnung. Der Abruf allein entscheidet nichts, erst der POST.
+      parameters:
+      - in: path
+        name: token
+        schema:
+          type: string
+        required: true
+      tags:
+      - approvals
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApprovalLink'
+          description: ''
+  /api/approvals/link/{token}/pages/{number}/:
+    get:
+      operationId: approvals_link_pages_retrieve
+      description: |-
+        Freigabe über den Link aus der Mail, ohne Anmeldung.
+
+        Das Token ist zufällig, nur sein Prüfwert ist gespeichert. Es gilt sieben Tage und nur für
+        einen Schritt einer Rechnung. Der Abruf allein entscheidet nichts, erst der POST.
+      parameters:
+      - in: path
+        name: number
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: token
+        schema:
+          type: string
+        required: true
+      tags:
+      - approvals
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            image/webp:
+              schema:
+                type: string
+                format: binary
+          description: ''
+    post:
+      operationId: approvals_link_pages_create
+      description: |-
+        Freigabe über den Link aus der Mail, ohne Anmeldung.
+
+        Das Token ist zufällig, nur sein Prüfwert ist gespeichert. Es gilt sieben Tage und nur für
+        einen Schritt einer Rechnung. Der Abruf allein entscheidet nichts, erst der POST.
+      parameters:
+      - in: path
+        name: number
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: token
+        schema:
+          type: string
+        required: true
+      tags:
+      - approvals
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApprovalLink'
+          description: ''
+  /api/approvals/mine/:
+    get:
+      operationId: approvals_mine_list
+      description: Rechnungen, die gerade auf die Freigabe der angemeldeten Person
+        warten.
+      tags:
+      - approvals
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InvoiceList'
+          description: ''
   /api/cost-centers/:
     get:
       operationId: cost_centers_list
@@ -18,6 +207,40 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/CostCenter'
+          description: ''
+  /api/demo/email/:
+    post:
+      operationId: demo_email_create
+      description: Basis der Demo-Funktionen. Im Kundenbetrieb gibt es sie nicht.
+      tags:
+      - demo
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailRequestRequest'
+        required: true
+      responses:
+        '204':
+          description: No response body
+  /api/demo/email/confirm/:
+    post:
+      operationId: demo_email_confirm_create
+      description: Basis der Demo-Funktionen. Im Kundenbetrieb gibt es sie nicht.
+      tags:
+      - demo
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailConfirmRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
           description: ''
   /api/demo/reset/:
     post:
@@ -150,6 +373,33 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedInvoiceUpdateRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceDetail'
+          description: ''
+  /api/invoices/{id}/decide/:
+    post:
+      operationId: invoices_decide_create
+      description: Entscheidung der angemeldeten Person über ihren offenen Freigabeschritt.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Ein UUID-String, der invoice identifiziert.
+        required: true
+      tags:
+      - invoices
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+        required: true
       responses:
         '200':
           content:
@@ -304,6 +554,26 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedUploadResultList'
+          description: ''
+  /api/mails/:
+    get:
+      operationId: mails_list
+      description: 'Der Postausgang: alle Mails dieses Unternehmens.'
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Eine Seitenzahl in der paginierten Ergebnismenge.
+        schema:
+          type: integer
+      tags:
+      - mails
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMailList'
           description: ''
   /api/overview/:
     get:
@@ -463,6 +733,162 @@ components:
         * `rejected` - Abgelehnt
         * `queried` - Rückfrage gestellt
         * `exported` - Exportiert
+    ApprovalLink:
+      type: object
+      description: Was der Freigeber über den Link aus der Mail sieht.
+      properties:
+        approver_name:
+          type: string
+        is_open:
+          type: boolean
+        step_status_label:
+          type: string
+        invoice:
+          $ref: '#/components/schemas/InvoiceList'
+        net_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        tax_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        iban:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoiceLine'
+        findings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Finding'
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApprovalStep'
+        page_count:
+          type: integer
+        page_sizes:
+          type: array
+          items:
+            type: array
+            items:
+              type: number
+              format: double
+      required:
+      - approver_name
+      - findings
+      - iban
+      - invoice
+      - is_open
+      - lines
+      - net_amount
+      - page_count
+      - page_sizes
+      - step_status_label
+      - steps
+      - tax_amount
+    ApprovalRule:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        min_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          title: Ab Betrag
+        max_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+          title: Bis Betrag
+        approver:
+          type: string
+          format: uuid
+        approver_name:
+          type: string
+          readOnly: true
+      required:
+      - approver
+      - approver_name
+      - id
+    ApprovalRuleRequest:
+      type: object
+      properties:
+        min_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          title: Ab Betrag
+        max_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+          title: Bis Betrag
+        approver:
+          type: string
+          format: uuid
+      required:
+      - approver
+    ApprovalStep:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        approver_name:
+          type: string
+          readOnly: true
+        approver_title:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ApprovalStepStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+          description: Warum diese Person freigibt
+        comment:
+          type: string
+          readOnly: true
+        decided_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - approver_name
+      - approver_title
+      - comment
+      - decided_at
+      - id
+      - reason
+      - status
+      - status_label
+    ApprovalStepStatusEnum:
+      enum:
+      - pending
+      - approved
+      - rejected
+      - queried
+      type: string
+      description: |-
+        * `pending` - Offen
+        * `approved` - Freigegeben
+        * `rejected` - Abgelehnt
+        * `queried` - Rückfrage
     AuditEntry:
       type: object
       properties:
@@ -538,6 +964,27 @@ components:
       - id
       - name
       - number
+    DecisionEnum:
+      enum:
+      - approve
+      - reject
+      - query
+      type: string
+      description: |-
+        * `approve` - approve
+        * `reject` - reject
+        * `query` - query
+    DecisionRequest:
+      type: object
+      properties:
+        decision:
+          $ref: '#/components/schemas/DecisionEnum'
+        comment:
+          type: string
+          default: ''
+          maxLength: 2000
+      required:
+      - decision
     Document:
       type: object
       properties:
@@ -592,6 +1039,34 @@ components:
       - count
       - date
       - total
+    EmailConfirmRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 200
+        code:
+          type: string
+          minLength: 1
+          pattern: ^\d{6}$
+      required:
+      - code
+      - email
+    EmailRequestRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 200
+        turnstile_token:
+          type: string
+          default: ''
+      required:
+      - email
     FieldInfo:
       type: object
       properties:
@@ -807,8 +1282,18 @@ components:
           items:
             $ref: '#/components/schemas/Finding'
           readOnly: true
+        approval_steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/StepSummary'
+          readOnly: true
+        can_decide:
+          type: boolean
+          readOnly: true
       required:
+      - approval_steps
       - audit_entries
+      - can_decide
       - can_edit
       - captured_by_name
       - cost_center
@@ -1032,6 +1517,84 @@ components:
       required:
       - email
       - password
+    Mail:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        recipient_name:
+          type: string
+          readOnly: true
+        intended_address:
+          type: string
+          format: email
+          readOnly: true
+          description: An wen die Mail in der Geschichte geht
+        address:
+          type: string
+          format: email
+          readOnly: true
+          description: Wohin sie tatsächlich geschickt wird
+        subject:
+          type: string
+          readOnly: true
+        body:
+          type: string
+          readOnly: true
+        link:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/MailStatusEnum'
+          readOnly: true
+        status_label:
+          type: string
+          readOnly: true
+        error:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        sent_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        invoice:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+      required:
+      - address
+      - body
+      - created_at
+      - error
+      - id
+      - intended_address
+      - invoice
+      - link
+      - recipient_name
+      - sent_at
+      - status
+      - status_label
+      - subject
+    MailStatusEnum:
+      enum:
+      - outbox
+      - queued
+      - sent
+      - failed
+      type: string
+      description: |-
+        * `outbox` - Nur im Postausgang
+        * `queued` - Wird gesendet
+        * `sent` - Gesendet
+        * `failed` - Fehlgeschlagen
     ManagedUser:
       type: object
       description: Benutzerverwaltung durch die Administration.
@@ -1202,6 +1765,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/InvoiceList'
+    PaginatedMailList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Mail'
     PaginatedUploadResultList:
       type: object
       required:
@@ -1355,6 +1941,11 @@ components:
         ai_enabled:
           type: boolean
           description: Ob PDFs und Fotos mit KI gelesen werden.
+        mail_enabled:
+          type: boolean
+          description: Ob Mails wirklich verschickt werden können.
+        turnstile_site_key:
+          type: string
         user:
           allOf:
           - $ref: '#/components/schemas/User'
@@ -1372,6 +1963,8 @@ components:
       - ai_enabled
       - demo_mode
       - demo_users
+      - mail_enabled
+      - turnstile_site_key
       - user
       - workspace
     SourceEnum:
@@ -1384,6 +1977,45 @@ components:
         * `einvoice` - E-Rechnung
         * `ai` - KI
         * `human` - Von Hand
+    StepSummary:
+      type: object
+      properties:
+        approver_name:
+          type: string
+        approver_title:
+          type: string
+        status:
+          $ref: '#/components/schemas/StepSummaryStatusEnum'
+        status_label:
+          type: string
+        reason:
+          type: string
+        comment:
+          type: string
+        decided_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - approver_name
+      - approver_title
+      - comment
+      - decided_at
+      - reason
+      - status
+      - status_label
+    StepSummaryStatusEnum:
+      enum:
+      - pending
+      - approved
+      - rejected
+      - queried
+      type: string
+      description: |-
+        * `pending` - pending
+        * `approved` - approved
+        * `rejected` - rejected
+        * `queried` - queried
     Supplier:
       type: object
       properties:
@@ -1516,7 +2148,13 @@ components:
           format: date-time
           readOnly: true
           nullable: true
+        demo_email:
+          type: string
+          format: email
+          readOnly: true
+          description: Bestätigte Adresse des Demo-Besuchers, an die alle Mails gehen
       required:
+      - demo_email
       - expires_at
       - is_demo
       - name

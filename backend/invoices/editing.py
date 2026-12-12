@@ -66,6 +66,8 @@ def update_invoice(invoice: Invoice, user: User, values: dict[str, Any]) -> Invo
         invoice.status = InvoiceStatus.IN_APPROVAL
         note = "Die Freigabe beginnt von vorn."
     invoice.save()
+    if note:
+        request_approval(invoice)
     build_entry(
         invoice=invoice,
         action=AuditAction.CHANGED,
@@ -95,7 +97,21 @@ def submit_invoice(invoice: Invoice, user: User) -> Invoice:
     invoice.status = InvoiceStatus.IN_APPROVAL
     invoice.save(update_fields=["status"])
     build_entry(invoice=invoice, action=AuditAction.SUBMITTED, actor=user, created_at=timezone.now()).save()
+    request_approval(invoice)
     return invoice
+
+
+def request_approval(invoice: Invoice) -> None:
+    """Legt die Freigabeschritte an und schreibt jeder Person eine Mail."""
+    from approvals.services import ApprovalError, start_approval
+    from mails.services import approval_mail, queue
+
+    try:
+        steps = start_approval(invoice)
+    except ApprovalError as error:
+        raise NotAllowed(str(error)) from error
+    for step, token in steps:
+        queue(approval_mail(step, token))
 
 
 REJECTABLE = {InvoiceStatus.REVIEW, InvoiceStatus.QUERY}

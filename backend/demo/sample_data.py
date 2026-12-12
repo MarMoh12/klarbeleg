@@ -22,6 +22,14 @@ USERS = [
 ]
 DEFAULT_USER = "accounting"
 
+# Freigaberegeln: ab Betrag, bis Betrag, wer. Bis 500 € die Teamleitung, darüber die
+# Geschäftsführung, ab 5.000 € zusätzlich die Teamleitung.
+APPROVAL_RULES = [
+    ("0", "500", "lead"),
+    ("500.01", None, "ceo"),
+    ("5000", None, "lead"),
+]
+
 COST_CENTERS = [
     ("100", "Verwaltung"),
     ("200", "Heizung und Sanitär"),

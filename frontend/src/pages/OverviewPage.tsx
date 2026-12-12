@@ -65,8 +65,11 @@ export function OverviewPage({ user }: { user: Schemas['User'] }) {
                 <h2 className="text-xl font-bold">
                   {data.task_count === 0 ? 'Ihre Aufgaben' : plural(data.task_count, one, many)}
                 </h2>
-                <Link to="/rechnungen" className="font-semibold text-link hover:underline">
-                  Alle Rechnungen
+                <Link
+                  to={user.role === 'approver' ? '/freigaben' : '/rechnungen'}
+                  className="font-semibold text-link hover:underline"
+                >
+                  {user.role === 'approver' ? 'Alle Freigaben' : 'Alle Rechnungen'}
                 </Link>
               </div>
               {data.tasks.length > 0 ? <InvoiceRows invoices={data.tasks} /> : <Empty title={none} />}

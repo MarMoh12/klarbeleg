@@ -23,13 +23,15 @@ class UserSerializer(serializers.ModelSerializer):
 class WorkspaceSerializer(serializers.ModelSerializer):
     class Meta:
         model = Workspace
-        fields = ["name", "is_demo", "expires_at"]
+        fields = ["name", "is_demo", "expires_at", "demo_email"]
         read_only_fields = fields
 
 
 class SessionSerializer(serializers.Serializer):
     demo_mode = serializers.BooleanField()
     ai_enabled = serializers.BooleanField(help_text="Ob PDFs und Fotos mit KI gelesen werden.")
+    mail_enabled = serializers.BooleanField(help_text="Ob Mails wirklich verschickt werden können.")
+    turnstile_site_key = serializers.CharField(allow_blank=True)
     user = UserSerializer(allow_null=True)
     workspace = WorkspaceSerializer(allow_null=True)
     demo_users = UserSerializer(

@@ -56,7 +56,10 @@ def figure(invoices: Any) -> Figure:
 def build_overview(user: User, today: date) -> Overview:
     invoices = Invoice.objects.for_workspace(user.workspace)
     discounts = [i.discount_amount or Decimal(0) for i in invoices.discount_at_risk(today)]
-    tasks = invoices.filter(status__in=TASKS_BY_ROLE[user.role]).order_by("due_date", "id")
+    tasks = invoices.filter(status__in=TASKS_BY_ROLE[user.role])
+    if user.role == Role.APPROVER:
+        tasks = tasks.filter(approval_steps__approver=user, approval_steps__status="pending")
+    tasks = tasks.order_by("due_date", "id")
     due_days = (
         invoices.due_soon(today)
         .values("due_date")

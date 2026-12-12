@@ -8,7 +8,13 @@ x-env: &env
   DEMO_MODE: ${DEMO_MODE:-true}
   COOKIE_SECURE: ${COOKIE_SECURE:-false}
   DEMO_RATE: ${DEMO_RATE:-1000/hour}
+  DEMO_MAX_WORKSPACES: ${DEMO_MAX_WORKSPACES:-5000}
+  ANON_RATE: ${ANON_RATE:-1000/min}
   OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  EMAIL_HOST: ${EMAIL_HOST:-mailpit}
+  EMAIL_PORT: ${EMAIL_PORT:-1025}
+  EMAIL_USE_TLS: ${EMAIL_USE_TLS:-false}
+  PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8090}
   OPENAI_MODEL: ${OPENAI_MODEL:-gpt-6-luna}
 
 services:
@@ -50,6 +56,12 @@ services:
       - files:/data/files
     depends_on:
       web: { condition: service_healthy }
+
+  # Fängt lokal alle Mails ab: http://localhost:8036
+  mailpit:
+    image: axllent/mailpit:v1.29
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8036}:8025"
 
   # Tests und Prüfungen: docker compose run --rm test
   test:

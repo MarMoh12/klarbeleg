@@ -118,6 +118,16 @@ class FindingSerializer(serializers.Serializer):
     related = serializers.UUIDField(allow_null=True)
 
 
+class StepSummarySerializer(serializers.Serializer):
+    approver_name = serializers.CharField()
+    approver_title = serializers.CharField()
+    status = serializers.ChoiceField(choices=["pending", "approved", "rejected", "queried"])
+    status_label = serializers.CharField()
+    reason = serializers.CharField()
+    comment = serializers.CharField()
+    decided_at = serializers.DateTimeField(allow_null=True)
+
+
 class RejectSerializer(serializers.Serializer):
     reason = serializers.CharField(max_length=500)
 
@@ -130,6 +140,8 @@ class InvoiceDetailSerializer(InvoiceListSerializer):
     fields = serializers.SerializerMethodField(method_name="describe_fields")  # type: ignore[assignment]
     can_edit = serializers.SerializerMethodField()
     findings = serializers.SerializerMethodField()
+    approval_steps = serializers.SerializerMethodField()
+    can_decide = serializers.SerializerMethodField()
 
     class Meta(InvoiceListSerializer.Meta):
         fields = [
@@ -147,12 +159,35 @@ class InvoiceDetailSerializer(InvoiceListSerializer):
             "fields",
             "can_edit",
             "findings",
+            "approval_steps",
+            "can_decide",
         ]
         read_only_fields = fields
 
     @extend_schema_field(FindingSerializer(many=True))
     def get_findings(self, invoice: Invoice) -> list[dict[str, Any]]:
         return [asdict(finding) for finding in run_checks(invoice, timezone.localdate())]
+
+    @extend_schema_field(StepSummarySerializer(many=True))
+    def get_approval_steps(self, invoice: Invoice) -> list[dict[str, Any]]:
+        return [
+            {
+                "approver_name": step.approver.full_name,
+                "approver_title": step.approver.job_title,
+                "status": step.status,
+                "status_label": step.get_status_display(),
+                "reason": step.reason,
+                "comment": step.comment,
+                "decided_at": step.decided_at,
+            }
+            for step in invoice.approval_steps.all()
+        ]
+
+    def get_can_decide(self, invoice: Invoice) -> bool:
+        user = self.context["request"].user
+        return invoice.status == "in_approval" and any(
+            step.approver_id == user.pk and step.status == "pending" for step in invoice.approval_steps.all()
+        )
 
     def get_can_edit(self, invoice: Invoice) -> bool:
         user = self.context["request"].user

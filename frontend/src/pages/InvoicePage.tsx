@@ -14,6 +14,9 @@ import {
   useUpdateInvoice,
 } from '../api/invoices'
 import { ApiError } from '../api/client'
+import { type Decision, useDecide } from '../api/approvals'
+import { ApprovalPanel } from '../components/ApprovalPanel'
+import { ApprovalSteps } from '../components/ApprovalSteps'
 import { Dialog } from '../components/Dialog'
 import { DocumentViewer } from '../components/DocumentViewer'
 import { Findings } from '../components/Findings'
@@ -89,6 +92,8 @@ function Review({ invoice }: { invoice: InvoiceDetail }) {
         ) : (
           <ReadOnlyFields invoice={invoice} onFocusField={setActiveName} />
         )}
+        {invoice.can_decide && <Decide invoice={invoice} />}
+        <ApprovalSteps steps={invoice.approval_steps} />
         <Lines invoice={invoice} />
         <History invoice={invoice} />
       </div>
@@ -438,5 +443,18 @@ function RejectDialog({
         </div>
       </form>
     </Dialog>
+  )
+}
+
+function Decide({ invoice }: { invoice: InvoiceDetail }) {
+  const decide = useDecide(invoice.id)
+  return (
+    <ApprovalPanel
+      supplier={invoice.supplier_name}
+      amount={invoice.gross_amount}
+      busy={decide.isPending}
+      error={decide.error}
+      onDecide={(decision: Decision, comment, done) => decide.mutate({ decision, comment }, { onSuccess: done })}
+    />
   )
 }

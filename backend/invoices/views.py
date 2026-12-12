@@ -16,6 +16,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from approvals.serializers import DecisionSerializer
 from invoices.editing import NotAllowed, reject_invoice, submit_invoice, update_invoice
 from invoices.intake import UploadRejected, ensure_original, receive, render_page
 from invoices.models import CLOSED, CostCenter, Invoice, InvoiceChannel, InvoiceStatus, Supplier
@@ -33,7 +34,7 @@ from invoices.serializers import (
     UploadSerializer,
 )
 from invoices.tasks import read_invoice_task
-from workspaces.access import CanCapture, WorkspaceScoped, current_user
+from workspaces.access import CanCapture, IsWorkspaceMember, WorkspaceScoped, current_user
 
 FILTERS = ["all", "open", "overdue", "discount", "upcoming", *InvoiceStatus.values]
 
@@ -91,7 +92,7 @@ class InvoiceViewSet(
     def get_queryset(self) -> Any:
         invoices = super().get_queryset()
         if self.action != "list":
-            return invoices.prefetch_related("lines", "audit_entries")
+            return invoices.prefetch_related("lines", "audit_entries", "approval_steps__approver")
         today = timezone.localdate()
         selected = self.request.query_params.get("filter", "all")
         if selected == "open":
@@ -131,6 +132,24 @@ class InvoiceViewSet(
         try:
             submit_invoice(invoice, current_user(request))
         except NotAllowed as error:
+            raise ValidationError({"detail": str(error)}) from error
+        return self.detail_response(invoice)
+
+    @extend_schema(request=DecisionSerializer, responses=InvoiceDetailSerializer)
+    @action(detail=True, methods=["post"], permission_classes=[IsWorkspaceMember])
+    def decide(self, request: Request, pk: str) -> Response:
+        """Entscheidung der angemeldeten Person über ihren offenen Freigabeschritt."""
+        from approvals.services import ApprovalError, decide, step_for
+
+        invoice = self.get_object()
+        serializer = DecisionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        step = step_for(invoice, current_user(request))
+        if step is None:
+            raise ValidationError({"detail": "Für Sie steht bei dieser Rechnung keine Freigabe an."})
+        try:
+            decide(step, serializer.validated_data["decision"], serializer.validated_data["comment"])
+        except ApprovalError as error:
             raise ValidationError({"detail": str(error)}) from error
         return self.detail_response(invoice)
 

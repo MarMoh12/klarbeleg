@@ -21,6 +21,9 @@ class Workspace(models.Model):
     is_demo = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     expires_at = models.DateTimeField(null=True, blank=True)
+    demo_email = models.EmailField(
+        blank=True, help_text="Bestätigte Adresse des Demo-Besuchers, an die alle Mails gehen"
+    )
 
     def __str__(self) -> str:
         return self.name

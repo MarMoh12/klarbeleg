@@ -29,6 +29,8 @@ def session_response(request: Request) -> Response:
     data = {
         "demo_mode": settings.DEMO_MODE,
         "ai_enabled": ai.is_enabled(),
+        "mail_enabled": bool(settings.EMAIL_HOST),
+        "turnstile_site_key": settings.TURNSTILE_SITE_KEY,
         "user": active_user,
         "workspace": workspace,
         "demo_users": demo_users,

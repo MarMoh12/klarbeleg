@@ -15,9 +15,11 @@ const LEVELS: Record<Finding['level'], [LucideIcon, string, string]> = {
 export function Findings({
   findings,
   onShowField,
+  showLinks = true,
 }: {
   findings: Finding[]
   onShowField: (name: string) => void
+  showLinks?: boolean
 }) {
   if (findings.length === 0) return null
   return (
@@ -34,7 +36,7 @@ export function Findings({
               </span>
             </p>
             <p className="mt-1 pl-8">{finding.action}</p>
-            <div className="mt-1 flex flex-wrap gap-x-5 pl-8">
+            <div className={`mt-1 flex-wrap gap-x-5 pl-8 ${showLinks ? 'flex' : 'hidden'}`}>
               {finding.field && (
                 <button
                   type="button"

@@ -4,6 +4,7 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react'
 const BUTTON = {
   primary: 'bg-navy text-white hover:bg-navy-deep',
   secondary: 'border border-field bg-white text-ink hover:bg-paper',
+  approve: 'bg-ok text-white hover:brightness-95',
 }
 
 export function Button({

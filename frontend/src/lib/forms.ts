@@ -2,7 +2,10 @@
 export function parseAmount(text: string): string | null | undefined {
   const trimmed = text.trim().replace(/\s|€/g, '')
   if (trimmed === '') return null
-  const normalized = trimmed.includes(',') ? trimmed.replace(/\./g, '').replace(',', '.') : trimmed
+  // Ein Punkt vor genau drei Ziffern ist ein Tausenderpunkt: 20.000 sind zwanzigtausend.
+  const thousands = /^-?\d{1,3}(\.\d{3})+$/.test(trimmed)
+  const normalized =
+    trimmed.includes(',') || thousands ? trimmed.replace(/\./g, '').replace(',', '.') : trimmed
   return /^-?\d+(\.\d{1,2})?$/.test(normalized) ? normalized : undefined
 }
 

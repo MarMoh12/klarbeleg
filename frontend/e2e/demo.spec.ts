@@ -61,10 +61,11 @@ test('Rollenwechsel zeigt andere Aufgaben und Rechte', async ({ page }) => {
 
   await page.getByLabel('Sie sind').selectOption({ label: 'Katrin Voss, Geschäftsführung' })
   await expect(page.getByRole('heading', { name: 'Guten Tag, Katrin Voss' })).toBeVisible()
-  await expect(page.getByText('6 Rechnungen warten auf Freigabe')).toBeVisible()
+  await expect(page.getByText('5 Rechnungen warten auf Freigabe')).toBeVisible()
 
   await page.getByLabel('Sie sind').selectOption({ label: 'Tobias Lenz, Büroleitung' })
-  await page.getByRole('link', { name: 'Benutzer' }).filter({ visible: true }).click()
+  await expect(page.getByRole('heading', { name: 'Guten Tag, Tobias Lenz' })).toBeVisible()
+  await page.goto('/benutzer')
   await page.getByRole('button', { name: 'Person hinzufügen' }).click()
   await page.getByLabel('Vorname').fill('Eva')
   await page.getByLabel('Nachname').fill('Neu')

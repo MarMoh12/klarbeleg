@@ -4,6 +4,114 @@
  */
 
 export interface paths {
+    "/api/approval-rules/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Für alle Ansichten mit fachlichen Daten: liest und schreibt nur im eigenen Bereich. */
+        get: operations["approval_rules_list"];
+        put?: never;
+        /** @description Für alle Ansichten mit fachlichen Daten: liest und schreibt nur im eigenen Bereich. */
+        post: operations["approval_rules_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/approval-rules/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Für alle Ansichten mit fachlichen Daten: liest und schreibt nur im eigenen Bereich. */
+        delete: operations["approval_rules_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/approvals/link/{token}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Freigabe über den Link aus der Mail, ohne Anmeldung.
+         *
+         *     Das Token ist zufällig, nur sein Prüfwert ist gespeichert. Es gilt sieben Tage und nur für
+         *     einen Schritt einer Rechnung. Der Abruf allein entscheidet nichts, erst der POST.
+         */
+        get: operations["approvals_link_retrieve"];
+        put?: never;
+        /**
+         * @description Freigabe über den Link aus der Mail, ohne Anmeldung.
+         *
+         *     Das Token ist zufällig, nur sein Prüfwert ist gespeichert. Es gilt sieben Tage und nur für
+         *     einen Schritt einer Rechnung. Der Abruf allein entscheidet nichts, erst der POST.
+         */
+        post: operations["approvals_link_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/approvals/link/{token}/pages/{number}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Freigabe über den Link aus der Mail, ohne Anmeldung.
+         *
+         *     Das Token ist zufällig, nur sein Prüfwert ist gespeichert. Es gilt sieben Tage und nur für
+         *     einen Schritt einer Rechnung. Der Abruf allein entscheidet nichts, erst der POST.
+         */
+        get: operations["approvals_link_pages_retrieve"];
+        put?: never;
+        /**
+         * @description Freigabe über den Link aus der Mail, ohne Anmeldung.
+         *
+         *     Das Token ist zufällig, nur sein Prüfwert ist gespeichert. Es gilt sieben Tage und nur für
+         *     einen Schritt einer Rechnung. Der Abruf allein entscheidet nichts, erst der POST.
+         */
+        post: operations["approvals_link_pages_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/approvals/mine/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Rechnungen, die gerade auf die Freigabe der angemeldeten Person warten. */
+        get: operations["approvals_mine_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cost-centers/": {
         parameters: {
             query?: never;
@@ -15,6 +123,40 @@ export interface paths {
         get: operations["cost_centers_list"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/demo/email/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Basis der Demo-Funktionen. Im Kundenbetrieb gibt es sie nicht. */
+        post: operations["demo_email_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/demo/email/confirm/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Basis der Demo-Funktionen. Im Kundenbetrieb gibt es sie nicht. */
+        post: operations["demo_email_confirm_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -105,6 +247,23 @@ export interface paths {
         head?: never;
         /** @description Für alle Ansichten mit fachlichen Daten: liest und schreibt nur im eigenen Bereich. */
         patch: operations["invoices_partial_update"];
+        trace?: never;
+    };
+    "/api/invoices/{id}/decide/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Entscheidung der angemeldeten Person über ihren offenen Freigabeschritt. */
+        post: operations["invoices_decide_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/invoices/{id}/original/": {
@@ -203,6 +362,23 @@ export interface paths {
         put?: never;
         /** @description Für alle Ansichten mit fachlichen Daten: liest und schreibt nur im eigenen Bereich. */
         post: operations["invoices_upload_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mails/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Der Postausgang: alle Mails dieses Unternehmens. */
+        get: operations["mails_list"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -341,6 +517,73 @@ export interface components {
          * @enum {string}
          */
         ActionEnum: "received" | "read" | "changed" | "submitted" | "approved" | "rejected" | "queried" | "exported";
+        /** @description Was der Freigeber über den Link aus der Mail sieht. */
+        ApprovalLink: {
+            approver_name: string;
+            is_open: boolean;
+            step_status_label: string;
+            invoice: components["schemas"]["InvoiceList"];
+            /** Format: decimal */
+            net_amount: string | null;
+            /** Format: decimal */
+            tax_amount: string | null;
+            iban: string;
+            lines: components["schemas"]["InvoiceLine"][];
+            findings: components["schemas"]["Finding"][];
+            steps: components["schemas"]["ApprovalStep"][];
+            page_count: number;
+            page_sizes: number[][];
+        };
+        ApprovalRule: {
+            readonly id: number;
+            /**
+             * Ab Betrag
+             * Format: decimal
+             */
+            min_amount?: string;
+            /**
+             * Bis Betrag
+             * Format: decimal
+             */
+            max_amount?: string | null;
+            /** Format: uuid */
+            approver: string;
+            readonly approver_name: string;
+        };
+        ApprovalRuleRequest: {
+            /**
+             * Ab Betrag
+             * Format: decimal
+             */
+            min_amount?: string;
+            /**
+             * Bis Betrag
+             * Format: decimal
+             */
+            max_amount?: string | null;
+            /** Format: uuid */
+            approver: string;
+        };
+        ApprovalStep: {
+            readonly id: number;
+            readonly approver_name: string;
+            readonly approver_title: string;
+            readonly status: components["schemas"]["ApprovalStepStatusEnum"];
+            readonly status_label: string;
+            /** @description Warum diese Person freigibt */
+            readonly reason: string;
+            readonly comment: string;
+            /** Format: date-time */
+            readonly decided_at: string | null;
+        };
+        /**
+         * @description * `pending` - Offen
+         *     * `approved` - Freigegeben
+         *     * `rejected` - Abgelehnt
+         *     * `queried` - Rückfrage
+         * @enum {string}
+         */
+        ApprovalStepStatusEnum: "pending" | "approved" | "rejected" | "queried";
         AuditEntry: {
             readonly id: number;
             readonly action: components["schemas"]["ActionEnum"];
@@ -370,6 +613,18 @@ export interface components {
             /** Bezeichnung */
             readonly name: string;
         };
+        /**
+         * @description * `approve` - approve
+         *     * `reject` - reject
+         *     * `query` - query
+         * @enum {string}
+         */
+        DecisionEnum: "approve" | "reject" | "query";
+        DecisionRequest: {
+            decision: components["schemas"]["DecisionEnum"];
+            /** @default  */
+            comment: string;
+        };
         Document: {
             readonly kind: components["schemas"]["KindEnum"];
             readonly kind_label: string;
@@ -386,6 +641,17 @@ export interface components {
             total: string;
             /** Format: date */
             date: string;
+        };
+        EmailConfirmRequest: {
+            /** Format: email */
+            email: string;
+            code: string;
+        };
+        EmailRequestRequest: {
+            /** Format: email */
+            email: string;
+            /** @default  */
+            turnstile_token: string;
         };
         FieldInfo: {
             name: components["schemas"]["NameEnum"];
@@ -487,6 +753,8 @@ export interface components {
             readonly fields: components["schemas"]["FieldInfo"][];
             readonly can_edit: boolean;
             readonly findings: components["schemas"]["Finding"][];
+            readonly approval_steps: components["schemas"]["StepSummary"][];
+            readonly can_decide: boolean;
         };
         InvoiceLine: {
             readonly position: number;
@@ -597,6 +865,40 @@ export interface components {
             email: string;
             password: string;
         };
+        Mail: {
+            readonly id: number;
+            readonly recipient_name: string;
+            /**
+             * Format: email
+             * @description An wen die Mail in der Geschichte geht
+             */
+            readonly intended_address: string;
+            /**
+             * Format: email
+             * @description Wohin sie tatsächlich geschickt wird
+             */
+            readonly address: string;
+            readonly subject: string;
+            readonly body: string;
+            readonly link: string;
+            readonly status: components["schemas"]["MailStatusEnum"];
+            readonly status_label: string;
+            readonly error: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly sent_at: string | null;
+            /** Format: uuid */
+            readonly invoice: string | null;
+        };
+        /**
+         * @description * `outbox` - Nur im Postausgang
+         *     * `queued` - Wird gesendet
+         *     * `sent` - Gesendet
+         *     * `failed` - Fehlgeschlagen
+         * @enum {string}
+         */
+        MailStatusEnum: "outbox" | "queued" | "sent" | "failed";
         /** @description Benutzerverwaltung durch die Administration. */
         ManagedUser: {
             /** Format: uuid */
@@ -677,6 +979,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["InvoiceList"][];
+        };
+        PaginatedMailList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Mail"][];
         };
         PaginatedUploadResultList: {
             /** @example 123 */
@@ -776,6 +1093,9 @@ export interface components {
             demo_mode: boolean;
             /** @description Ob PDFs und Fotos mit KI gelesen werden. */
             ai_enabled: boolean;
+            /** @description Ob Mails wirklich verschickt werden können. */
+            mail_enabled: boolean;
+            turnstile_site_key: string;
             user: components["schemas"]["User"] | null;
             workspace: components["schemas"]["Workspace"] | null;
             /** @description Personen, in deren Rolle man in der Demo wechseln kann. */
@@ -788,6 +1108,24 @@ export interface components {
          * @enum {string}
          */
         SourceEnum: "einvoice" | "ai" | "human";
+        StepSummary: {
+            approver_name: string;
+            approver_title: string;
+            status: components["schemas"]["StepSummaryStatusEnum"];
+            status_label: string;
+            reason: string;
+            comment: string;
+            /** Format: date-time */
+            decided_at: string | null;
+        };
+        /**
+         * @description * `pending` - pending
+         *     * `approved` - approved
+         *     * `rejected` - rejected
+         *     * `queried` - queried
+         * @enum {string}
+         */
+        StepSummaryStatusEnum: "pending" | "approved" | "rejected" | "queried";
         Supplier: {
             /** Format: uuid */
             readonly id: string;
@@ -836,6 +1174,11 @@ export interface components {
             readonly is_demo: boolean;
             /** Format: date-time */
             readonly expires_at: string | null;
+            /**
+             * Format: email
+             * @description Bestätigte Adresse des Demo-Besuchers, an die alle Mails gehen
+             */
+            readonly demo_email: string;
         };
     };
     responses: never;
@@ -846,6 +1189,182 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    approval_rules_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalRule"][];
+                };
+            };
+        };
+    };
+    approval_rules_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApprovalRuleRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalRule"];
+                };
+            };
+        };
+    };
+    approval_rules_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Ein eindeutiger Ganzzahl-Wert, der approval rule identifiziert. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    approvals_link_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalLink"];
+                };
+            };
+        };
+    };
+    approvals_link_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalLink"];
+                };
+            };
+        };
+    };
+    approvals_link_pages_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/webp": string;
+                };
+            };
+        };
+    };
+    approvals_link_pages_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalLink"];
+                };
+            };
+        };
+    };
+    approvals_mine_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceList"][];
+                };
+            };
+        };
+    };
     cost_centers_list: {
         parameters: {
             query?: never;
@@ -861,6 +1380,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CostCenter"][];
+                };
+            };
+        };
+    };
+    demo_email_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailRequestRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    demo_email_confirm_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailConfirmRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
                 };
             };
         };
@@ -985,6 +1549,32 @@ export interface operations {
         requestBody?: {
             content: {
                 "application/json": components["schemas"]["PatchedInvoiceUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceDetail"];
+                };
+            };
+        };
+    };
+    invoices_decide_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Ein UUID-String, der invoice identifiziert. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionRequest"];
             };
         };
         responses: {
@@ -1136,6 +1726,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaginatedUploadResultList"];
+                };
+            };
+        };
+    };
+    mails_list: {
+        parameters: {
+            query?: {
+                /** @description Eine Seitenzahl in der paginierten Ergebnismenge. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedMailList"];
                 };
             };
         };

@@ -2,18 +2,32 @@ import { useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 
 import { useSession } from './api/hooks'
-import { AppLayout } from './components/AppLayout'
+import { AppLayout, MorePage } from './components/AppLayout'
 import { Loaded } from './components/ui'
+import { ApprovalLinkPage } from './pages/ApprovalLinkPage'
+import { ApprovalsPage } from './pages/ApprovalsPage'
 import { InvoicePage } from './pages/InvoicePage'
 import { InvoicesPage } from './pages/InvoicesPage'
 import { LandingPage } from './pages/LandingPage'
 import { ImprintPage, PrivacyPage } from './pages/LegalPages'
 import { LoginPage } from './pages/LoginPage'
+import { OutboxPage } from './pages/OutboxPage'
 import { OverviewPage } from './pages/OverviewPage'
+import { SettingsPage } from './pages/SettingsPage'
 import { SuppliersPage } from './pages/SuppliersPage'
 import { UsersPage } from './pages/UsersPage'
 
-const APP_PATHS = ['/uebersicht', '/rechnungen', '/rechnungen/:id', '/lieferanten', '/benutzer']
+const APP_PATHS = [
+  '/uebersicht',
+  '/rechnungen',
+  '/rechnungen/:id',
+  '/freigaben',
+  '/postausgang',
+  '/lieferanten',
+  '/benutzer',
+  '/einstellungen',
+  '/mehr',
+]
 
 export function App() {
   const session = useSession()
@@ -27,6 +41,7 @@ export function App() {
     <Routes>
       <Route path="/impressum" element={<ImprintPage />} />
       <Route path="/datenschutz" element={<PrivacyPage />} />
+      <Route path="/freigabe/:token" element={<ApprovalLinkPage />} />
       <Route
         path="*"
         element={
@@ -61,6 +76,16 @@ export function App() {
                       />
                       <Route path="/rechnungen/:id" element={<InvoicePage />} />
                       <Route path="/lieferanten" element={<SuppliersPage />} />
+                      <Route path="/mehr" element={<MorePage session={data} />} />
+                      {data.user.role !== 'accounting' && (
+                        <Route path="/freigaben" element={<ApprovalsPage />} />
+                      )}
+                      {data.workspace?.is_demo && (
+                        <Route path="/postausgang" element={<OutboxPage session={data} />} />
+                      )}
+                      {data.user.role === 'admin' && (
+                        <Route path="/einstellungen" element={<SettingsPage />} />
+                      )}
                       {data.user.role === 'admin' && (
                         <Route
                           path="/benutzer"

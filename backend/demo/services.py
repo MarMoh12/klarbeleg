@@ -9,6 +9,7 @@ from django.db import transaction
 from django.utils import timezone
 from stdnum.iso7064 import mod_11_10
 
+from approvals.models import ApprovalRule, ApprovalStep, StepStatus
 from audit.models import AuditAction, AuditEntry, build_entry
 from demo import sample_data
 from demo.documents import EINVOICE_SUPPLIERS
@@ -26,6 +27,8 @@ from invoices.models import (
     Supplier,
     SupplierIban,
 )
+from mails.models import Mail, MailStatus
+from mails.services import approval_mail
 from workspaces.models import User, Workspace
 from workspaces.services import delete_workspace
 
@@ -152,6 +155,67 @@ def create_invoices(workspace: Workspace, users: dict[str, User]) -> None:
     InvoiceLine.objects.bulk_create(lines)
     AuditEntry.objects.bulk_create(entries)
     Document.objects.bulk_create(build_document(invoice) for invoice in invoices)
+    create_approvals(workspace, users, invoices)
+
+
+def rule_approvers(amount: Decimal) -> list[str]:
+    """Wer laut den Beispielregeln freigibt, als Kürzel aus USERS."""
+    keys: list[str] = []
+    for low, high, key in sample_data.APPROVAL_RULES:
+        if amount >= Decimal(low) and (high is None or amount <= Decimal(high)) and key not in keys:
+            keys.append(key)
+    return keys
+
+
+def create_approvals(workspace: Workspace, users: dict[str, User], invoices: list[Invoice]) -> None:
+    """Regeln, Freigabeschritte passend zum Status und die Mails dazu im Postausgang."""
+    ApprovalRule.objects.bulk_create(
+        ApprovalRule(
+            workspace=workspace,
+            min_amount=Decimal(low),
+            max_amount=Decimal(high) if high else None,
+            approver=users[key],
+        )
+        for low, high, key in sample_data.APPROVAL_RULES
+    )
+    decided = {
+        InvoiceStatus.APPROVED: StepStatus.APPROVED,
+        InvoiceStatus.EXPORTED: StepStatus.APPROVED,
+        InvoiceStatus.REJECTED: StepStatus.REJECTED,
+        InvoiceStatus.QUERY: StepStatus.QUERIED,
+    }
+    steps: list[ApprovalStep] = []
+    mails: list[Mail] = []
+    for invoice in invoices:
+        if invoice.status == InvoiceStatus.IN_APPROVAL:
+            for key in rule_approvers(invoice.gross_amount or Decimal(0)):
+                step = ApprovalStep(
+                    workspace=workspace, invoice=invoice, approver=users[key], reason="laut Freigaberegel"
+                )
+                token = step.issue_token()
+                steps.append(step)
+                mail = approval_mail(step, token)
+                mail.status = MailStatus.OUTBOX
+                mails.append(mail)
+        elif invoice.status in decided:
+            keys = rule_approvers(invoice.gross_amount or Decimal(0))
+            if invoice.status == InvoiceStatus.QUERY:
+                keys = ["lead"]
+            elif invoice.status == InvoiceStatus.REJECTED:
+                keys = ["ceo"]
+            for key in keys:
+                steps.append(
+                    ApprovalStep(
+                        workspace=workspace,
+                        invoice=invoice,
+                        approver=users[key],
+                        status=decided[InvoiceStatus(invoice.status)],
+                        reason="laut Freigaberegel",
+                        decided_at=invoice.received_at + timedelta(days=1),
+                    )
+                )
+    ApprovalStep.objects.bulk_create(steps)
+    Mail.objects.bulk_create(mails)
 
 
 def receipt_time(sample: Sample, position: int) -> datetime:
@@ -209,7 +273,8 @@ def build_history(invoice: Invoice, sample: Sample, users: dict[str, User]) -> l
     if sample.status != InvoiceStatus.REVIEW:
         steps.append((AuditAction.SUBMITTED, accounting, ""))
     if sample.status in {InvoiceStatus.APPROVED, InvoiceStatus.EXPORTED}:
-        steps.append((AuditAction.APPROVED, ceo, ""))
+        for key in rule_approvers(invoice.gross_amount or Decimal(0)):
+            steps.append((AuditAction.APPROVED, users[key], ""))
     if sample.status == InvoiceStatus.EXPORTED:
         steps.append((AuditAction.EXPORTED, accounting, ""))
     if sample.status == InvoiceStatus.QUERY:

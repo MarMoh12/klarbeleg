@@ -85,6 +85,18 @@ Jede Prüfung ist eine Funktion in `backend/invoices/checks.py`. Die Ergebnisse 
 
 Die USt-IdNr. wird formal nur auf Länge und Prüfziffer geprüft. Nummern mit führender 0 vergibt das Bundeszentralamt nicht. Die Beispieldaten nutzen genau solche, damit keine Nummer einem echten Unternehmen gehört.
 
-## Mailpit
+## Freigabe
 
-Kommt mit dem ersten Mailversand in Meilenstein 5 dazu.
+- Regeln nur nach Bruttobetrag, mit Mindest- und Höchstbetrag. Passen mehrere Regeln, müssen alle Genannten freigeben.
+- Wer eine Rechnung erfasst hat, gibt sie nicht frei. Trifft eine Regel diese Person, übernimmt jemand anderes, bevorzugt die Administration.
+- Bei geänderter IBAN geben immer zwei verschiedene Personen frei. Erst danach gilt die neue IBAN als bekannt.
+- Ablehnen und Rückfrage brauchen eine Begründung. Eine Änderung während der Freigabe startet sie neu, alte Links verlieren ihre Gültigkeit.
+- Der Link in der Mail enthält ein zufälliges Token. Gespeichert wird nur sein SHA-256-Prüfwert. Er gilt sieben Tage, nur für einen Schritt und nur bis zur Entscheidung. Der Abruf zeigt die Seite, entschieden wird erst per Knopf.
+
+## Mails
+
+- Jede Mail steht im Postausgang. In der Demo geht sie nur dann wirklich hinaus, wenn der Besucher seine eigene Adresse mit einem sechsstelligen Code bestätigt hat, und dann immer an diese Adresse.
+- Grenzen: 3 Codes pro Adresse und Tag, 10 Mails pro Demo, 200 Mails pro Tag. Vor dem Code steht Cloudflare Turnstile, sobald Schlüssel hinterlegt sind. Lokal ohne Schlüssel entfällt die Prüfung.
+- Der Betreff ist fest, nur mit dem Betrag. Lieferant und Rechnungsnummer stammen aus hochgeladenen Dateien und stehen deshalb nur im Text, nie im Betreff oder als Link.
+- Der Versand läuft im Hintergrund. Schlägt er fehl, steht das im Postausgang.
+- Lokal fängt Mailpit alle Mails ab: http://localhost:8036.

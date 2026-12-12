@@ -45,6 +45,8 @@ INSTALLED_APPS = [
     "audit",
     "invoices",
     "demo",
+    "approvals",
+    "mails",
 ]
 
 MIDDLEWARE = [
@@ -108,6 +110,25 @@ FILES_ROOT = Path(os.environ.get("FILES_ROOT", "/data/files"))
 MAX_UPLOAD_BYTES = 10_000_000
 DEMO_MAX_UPLOADS = int(os.environ.get("DEMO_MAX_UPLOADS", "25"))
 
+# Adresse der Anwendung, für Links in Mails
+PUBLIC_URL = os.environ.get("PUBLIC_URL", "http://localhost:8090").rstrip("/")
+
+# Mailversand. Ohne EMAIL_HOST erscheinen Mails nur im Postausgang.
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
+EMAIL_TIMEOUT = 15
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "Klarbeleg <klarbeleg@localhost>")
+DEMO_MAILS_PER_WORKSPACE = int(os.environ.get("DEMO_MAILS_PER_WORKSPACE", "10"))
+DEMO_MAILS_PER_DAY = int(os.environ.get("DEMO_MAILS_PER_DAY", "200"))
+DEMO_CODES_PER_ADDRESS = 3
+
+# Bot-Schutz vor dem Versand eines Bestätigungscodes. Ohne Schlüssel entfällt er (lokal).
+TURNSTILE_SITE_KEY = os.environ.get("TURNSTILE_SITE_KEY", "")
+TURNSTILE_SECRET_KEY = os.environ.get("TURNSTILE_SECRET_KEY", "")
+
 # Auslesen mit KI. Ohne Schlüssel bleibt die Anwendung voll benutzbar, nur ohne KI.
 OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
 OPENAI_MODEL = os.environ.get("OPENAI_MODEL", "gpt-6-luna")
@@ -148,6 +169,7 @@ REST_FRAMEWORK = {
         "login": os.environ.get("LOGIN_RATE", "10/min"),
         "demo": os.environ.get("DEMO_RATE", "10/hour"),
         "upload": os.environ.get("UPLOAD_RATE", "60/hour"),
+        "email": os.environ.get("EMAIL_RATE", "20/hour"),
     },
     # Anzahl der vorgeschalteten Proxys. Nur so lässt sich die Besucheradresse nicht fälschen.
     "NUM_PROXIES": int(os.environ.get("NUM_PROXIES", "0")),
