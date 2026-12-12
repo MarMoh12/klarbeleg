@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from audit.models import AuditAction, build_entry
 from invoices import fields
+from invoices.checks import is_blocked, run_checks
 from invoices.intake import ensure_original
 from invoices.models import Invoice, InvoiceStatus
 from workspaces.models import User
@@ -89,7 +90,30 @@ def submit_invoice(invoice: Invoice, user: User) -> Invoice:
         raise NotAllowed("Diese Rechnung ist bereits weitergegeben oder abgeschlossen.")
     if missing := missing_fields(invoice):
         raise NotAllowed(f"Bitte ergänzen Sie: {', '.join(missing)}.")
+    if is_blocked(run_checks(invoice, timezone.localdate())):
+        raise NotAllowed("Die Rechnung ist gesperrt, weil sie schon einmal eingegangen ist.")
     invoice.status = InvoiceStatus.IN_APPROVAL
     invoice.save(update_fields=["status"])
     build_entry(invoice=invoice, action=AuditAction.SUBMITTED, actor=user, created_at=timezone.now()).save()
+    return invoice
+
+
+REJECTABLE = {InvoiceStatus.REVIEW, InvoiceStatus.QUERY}
+
+
+@transaction.atomic
+def reject_invoice(invoice: Invoice, user: User, reason: str) -> Invoice:
+    """Die Buchhaltung lehnt eine Rechnung ab, etwa eine Dublette. Der Grund steht im Protokoll."""
+    invoice = Invoice.objects.select_for_update().get(pk=invoice.pk)
+    if invoice.status not in REJECTABLE:
+        raise NotAllowed("Diese Rechnung lässt sich jetzt nicht ablehnen.")
+    invoice.status = InvoiceStatus.REJECTED
+    invoice.save(update_fields=["status"])
+    build_entry(
+        invoice=invoice,
+        action=AuditAction.REJECTED,
+        actor=user,
+        created_at=timezone.now(),
+        note=reason.strip(),
+    ).save()
     return invoice

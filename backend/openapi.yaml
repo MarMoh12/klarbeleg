@@ -208,6 +208,34 @@ paths:
                 type: string
                 format: binary
           description: ''
+  /api/invoices/{id}/reject/:
+    post:
+      operationId: invoices_reject_create
+      description: 'Für alle Ansichten mit fachlichen Daten: liest und schreibt nur
+        im eigenen Bereich.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Ein UUID-String, der invoice identifiziert.
+        required: true
+      tags:
+      - invoices
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RejectRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceDetail'
+          description: ''
   /api/invoices/{id}/submit/:
     post:
       operationId: invoices_submit_create
@@ -617,6 +645,31 @@ components:
       required:
       - count
       - total
+    Finding:
+      type: object
+      properties:
+        code:
+          type: string
+        level:
+          $ref: '#/components/schemas/LevelEnum'
+        title:
+          type: string
+        action:
+          type: string
+        field:
+          type: string
+          nullable: true
+        related:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - action
+      - code
+      - field
+      - level
+      - related
+      - title
     InvoiceDetail:
       type: object
       properties:
@@ -749,6 +802,11 @@ components:
         can_edit:
           type: boolean
           readOnly: true
+        findings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Finding'
+          readOnly: true
       required:
       - audit_entries
       - can_edit
@@ -761,6 +819,7 @@ components:
       - document
       - due_date
       - fields
+      - findings
       - gross_amount
       - iban
       - id
@@ -950,6 +1009,16 @@ components:
         * `pdf` - PDF
         * `xml` - E-Rechnung (XML)
         * `image` - Foto
+    LevelEnum:
+      enum:
+      - block
+      - warning
+      - hint
+      type: string
+      description: |-
+        * `block` - Gesperrt
+        * `warning` - Warnung
+        * `hint` - Hinweis
     LoginRequest:
       type: object
       properties:
@@ -1252,6 +1321,15 @@ components:
           writeOnly: true
           minLength: 1
           description: Startpasswort, nur beim Anlegen im Kundenbetrieb.
+    RejectRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - reason
     RoleEnum:
       enum:
       - accounting

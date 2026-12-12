@@ -1,5 +1,5 @@
 import { ArrowLeft, LoaderCircle, Send } from 'lucide-react'
-import { type FormEvent, type ReactNode, useMemo, useState } from 'react'
+import { type FormEvent, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router'
 
 import { useSuppliers } from '../api/hooks'
@@ -9,11 +9,14 @@ import {
   type InvoiceDetail,
   useCostCenters,
   useInvoice,
+  useRejectInvoice,
   useSubmitInvoice,
   useUpdateInvoice,
 } from '../api/invoices'
 import { ApiError } from '../api/client'
+import { Dialog } from '../components/Dialog'
 import { DocumentViewer } from '../components/DocumentViewer'
+import { Findings } from '../components/Findings'
 import { FieldSource } from '../components/FieldSource'
 import { StatusBadge } from '../components/StatusBadge'
 import { Button, ErrorNotice, inputClass, Loaded } from '../components/ui'
@@ -67,6 +70,15 @@ function Review({ invoice }: { invoice: InvoiceDetail }) {
       </div>
       <div className="order-1 min-w-0 xl:order-2">
         <Header invoice={invoice} />
+        {!reading && (
+          <Findings
+            findings={invoice.findings}
+            onShowField={(name) => {
+              setActiveName(name)
+              document.getElementById(`feld-${name}`)?.focus()
+            }}
+          />
+        )}
         {reading ? (
           <p role="status" className="mt-6 flex items-center gap-3 rounded-lg bg-tint p-4 font-semibold text-navy">
             <LoaderCircle size={20} className="animate-spin" aria-hidden />
@@ -99,21 +111,7 @@ function Header({ invoice }: { invoice: InvoiceDetail }) {
       <div className="mt-2">
         <StatusBadge status={invoice.status} label={invoice.status_label} />
       </div>
-      {invoice.is_overdue && <Notice>Diese Rechnung ist seit dem {formatDay(invoice.due_date)} überfällig.</Notice>}
-      {invoice.is_discount_at_risk && (
-        <Notice>
-          Bis {formatDay(invoice.discount_until)} zahlen und {formatMoney(invoice.discount_amount)} Skonto sichern.
-        </Notice>
-      )}
     </div>
-  )
-}
-
-function Notice({ children }: { children: ReactNode }) {
-  return (
-    <p className="mt-4 rounded-lg border-l-4 border-check bg-check-tint p-4 text-lg font-bold text-check">
-      {children}
-    </p>
   )
 }
 
@@ -146,6 +144,8 @@ function ReviewForm({
   const serverErrors = update.error instanceof ApiError ? update.error.fields : {}
   const dirty = Object.keys(values).some((key) => values[key] !== initial[key])
   const canSubmit = invoice.status === 'review' || invoice.status === 'query'
+  const blocked = invoice.findings.some((finding) => finding.level === 'block')
+  const [rejecting, setRejecting] = useState(false)
 
   const changes = (): InvoiceChanges | null => {
     const body: Record<string, string | null> = {}
@@ -197,6 +197,7 @@ function ReviewForm({
   }
 
   return (
+    <>
     <form onSubmit={save} className="mt-6" onKeyDown={(event) => {
       if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
         event.preventDefault()
@@ -247,10 +248,15 @@ function ReviewForm({
       {submit.error && <ErrorNotice error={submit.error} />}
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
-        {canSubmit && (
+        {canSubmit && !blocked && (
           <Button onClick={saveAndSubmit} busy={submit.isPending || (update.isPending && !dirty)}>
             <Send size={18} aria-hidden />
             {dirty ? 'Speichern und zur Freigabe' : 'Zur Freigabe geben'}
+          </Button>
+        )}
+        {canSubmit && (
+          <Button variant="secondary" onClick={() => setRejecting(true)}>
+            {blocked ? 'Als Dublette ablehnen' : 'Ablehnen'}
           </Button>
         )}
         <Button type="submit" variant="secondary" disabled={!dirty} busy={update.isPending}>
@@ -262,6 +268,10 @@ function ReviewForm({
         <p className="mt-3 text-sm text-muted">Wenn Sie etwas ändern, beginnt die Freigabe von vorn.</p>
       )}
     </form>
+      {rejecting && (
+        <RejectDialog invoice={invoice} suggestion={blocked ? 'Dublette' : ''} onClose={() => setRejecting(false)} />
+      )}
+    </>
   )
 }
 
@@ -381,5 +391,49 @@ function Changes({ changes }: { changes: unknown }) {
         </li>
       ))}
     </ul>
+  )
+}
+
+function RejectDialog({
+  invoice,
+  suggestion,
+  onClose,
+}: {
+  invoice: InvoiceDetail
+  suggestion: string
+  onClose: () => void
+}) {
+  const reject = useRejectInvoice(invoice.id)
+  const [reason, setReason] = useState(suggestion)
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    reject.mutate(reason, { onSuccess: onClose })
+  }
+  return (
+    <Dialog title="Rechnung ablehnen" onClose={onClose}>
+      <form onSubmit={submit} className="grid gap-4">
+        <p>Die Rechnung wird nicht bezahlt. Der Grund steht im Verlauf.</p>
+        <label className="block">
+          <span className="mb-1 block font-semibold">Grund</span>
+          <textarea
+            required
+            maxLength={500}
+            rows={3}
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            className={`${inputClass} py-2`}
+          />
+        </label>
+        {reject.error && <ErrorNotice error={reject.error} />}
+        <div className="flex flex-wrap justify-end gap-3">
+          <Button variant="secondary" onClick={onClose}>
+            Abbrechen
+          </Button>
+          <Button type="submit" busy={reject.isPending}>
+            Ablehnen
+          </Button>
+        </div>
+      </form>
+    </Dialog>
   )
 }

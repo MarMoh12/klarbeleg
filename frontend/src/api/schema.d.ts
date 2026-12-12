@@ -141,6 +141,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/invoices/{id}/reject/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Für alle Ansichten mit fachlichen Daten: liest und schreibt nur im eigenen Bereich. */
+        post: operations["invoices_reject_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/invoices/{id}/submit/": {
         parameters: {
             query?: never;
@@ -391,6 +408,15 @@ export interface components {
             /** Format: decimal */
             total: string;
         };
+        Finding: {
+            code: string;
+            level: components["schemas"]["LevelEnum"];
+            title: string;
+            action: string;
+            field: string | null;
+            /** Format: uuid */
+            related: string | null;
+        };
         InvoiceDetail: {
             /** Format: uuid */
             readonly id: string;
@@ -460,6 +486,7 @@ export interface components {
             readonly document: components["schemas"]["Document"] | null;
             readonly fields: components["schemas"]["FieldInfo"][];
             readonly can_edit: boolean;
+            readonly findings: components["schemas"]["Finding"][];
         };
         InvoiceLine: {
             readonly position: number;
@@ -558,6 +585,13 @@ export interface components {
          * @enum {string}
          */
         KindEnum: "pdf" | "xml" | "image";
+        /**
+         * @description * `block` - Gesperrt
+         *     * `warning` - Warnung
+         *     * `hint` - Hinweis
+         * @enum {string}
+         */
+        LevelEnum: "block" | "warning" | "hint";
         LoginRequest: {
             /** Format: email */
             email: string;
@@ -724,6 +758,9 @@ export interface components {
             is_active?: boolean;
             /** @description Startpasswort, nur beim Anlegen im Kundenbetrieb. */
             password?: string;
+        };
+        RejectRequest: {
+            reason: string;
         };
         /**
          * @description * `accounting` - Buchhaltung
@@ -1000,6 +1037,32 @@ export interface operations {
                 };
                 content: {
                     "image/webp": string;
+                };
+            };
+        };
+    };
+    invoices_reject_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Ein UUID-String, der invoice identifiziert. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceDetail"];
                 };
             };
         };

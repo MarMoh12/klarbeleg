@@ -33,7 +33,7 @@ test('Besucher startet die Demo und öffnet eine Rechnung', async ({ page }) => 
   await expect(page.getByText('8 Rechnungen warten auf Ihre Prüfung')).toBeVisible()
   await page.getByRole('link', { name: /HT-2291/ }).click()
   await expect(page.getByRole('heading', { name: 'Werkzeug Hammerthal e.K.' })).toBeVisible()
-  await expect(page.getByText('18,52 €')).toBeVisible()
+  await expect(page.getByText(/sichert 18,52 € Skonto/)).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Verlauf' })).toBeVisible()
 })
 

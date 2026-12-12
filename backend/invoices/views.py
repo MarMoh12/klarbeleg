@@ -16,7 +16,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from invoices.editing import NotAllowed, submit_invoice, update_invoice
+from invoices.editing import NotAllowed, reject_invoice, submit_invoice, update_invoice
 from invoices.intake import UploadRejected, ensure_original, receive, render_page
 from invoices.models import CLOSED, CostCenter, Invoice, InvoiceChannel, InvoiceStatus, Supplier
 from invoices.overview import build_overview
@@ -26,6 +26,7 @@ from invoices.serializers import (
     InvoiceListSerializer,
     InvoiceUpdateSerializer,
     OverviewSerializer,
+    RejectSerializer,
     SampleSerializer,
     SupplierSerializer,
     UploadResultSerializer,
@@ -129,6 +130,18 @@ class InvoiceViewSet(
         invoice = self.get_object()
         try:
             submit_invoice(invoice, current_user(request))
+        except NotAllowed as error:
+            raise ValidationError({"detail": str(error)}) from error
+        return self.detail_response(invoice)
+
+    @extend_schema(request=RejectSerializer, responses=InvoiceDetailSerializer)
+    @action(detail=True, methods=["post"])
+    def reject(self, request: Request, pk: str) -> Response:
+        invoice = self.get_object()
+        serializer = RejectSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            reject_invoice(invoice, current_user(request), serializer.validated_data["reason"])
         except NotAllowed as error:
             raise ValidationError({"detail": str(error)}) from error
         return self.detail_response(invoice)

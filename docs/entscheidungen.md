@@ -73,6 +73,18 @@ Fundstellen werden bei jedem Abruf aus der Textebene des PDFs und den aktuellen 
 
 Die Belege der 30 Beispielrechnungen entstehen erst beim ersten Öffnen. Alle beim Demo-Start zu erzeugen, dauerte etwa sechs Sekunden.
 
+## Prüfungen
+
+Jede Prüfung ist eine Funktion in `backend/invoices/checks.py`. Die Ergebnisse werden bei jedem Abruf neu berechnet und nicht gespeichert, damit sie nie veralten.
+
+- Dublette: gleiche Nummer beim gleichen Lieferanten. Gesperrt, nur Ablehnen ist möglich.
+- Rechenfehler: Abweichungen bis 2 Cent gelten als Rundung.
+- Pflichtangaben: nach § 14 UStG, bei Beträgen bis 250 € nach § 33 UStDV (Kleinbetragsrechnung).
+- Ungewöhnlicher Betrag: mehr als das Doppelte des Medians, ab drei früheren Rechnungen.
+- Geänderte IBAN: nur, wenn für den Lieferanten schon eine IBAN bekannt ist.
+
+Die USt-IdNr. wird formal nur auf Länge und Prüfziffer geprüft. Nummern mit führender 0 vergibt das Bundeszentralamt nicht. Die Beispieldaten nutzen genau solche, damit keine Nummer einem echten Unternehmen gehört.
+
 ## Mailpit
 
 Kommt mit dem ersten Mailversand in Meilenstein 5 dazu.

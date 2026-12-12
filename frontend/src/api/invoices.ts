@@ -50,6 +50,11 @@ export const useSubmitInvoice = (id: string) =>
     unwrap(api.POST('/api/invoices/{id}/submit/', { params: { path: { id } } })),
   )
 
+export const useRejectInvoice = (id: string) =>
+  useInvoiceMutation((reason: string) =>
+    unwrap(api.POST('/api/invoices/{id}/reject/', { params: { path: { id } }, body: { reason } })),
+  )
+
 export const useSample = () =>
   useInvoiceMutation((key: SampleKey) =>
     unwrap(api.POST('/api/invoices/sample/', { body: { key } })),

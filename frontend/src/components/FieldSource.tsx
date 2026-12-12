@@ -19,7 +19,7 @@ export function FieldSource({ field }: { field: FieldInfo }) {
   if (!field.source) return null
   const [Icon, label] = SOURCES[field.source]
   return (
-    <span className="inline-flex items-center gap-1 text-xs text-muted">
+    <span className="inline-flex shrink-0 items-center gap-1 text-xs whitespace-nowrap text-muted">
       <Icon size={13} aria-hidden />
       {label}
     </span>

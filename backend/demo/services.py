@@ -7,6 +7,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
+from stdnum.iso7064 import mod_11_10
 
 from audit.models import AuditAction, AuditEntry, build_entry
 from demo import sample_data
@@ -31,6 +32,12 @@ from workspaces.services import delete_workspace
 
 class DemoFullError(Exception):
     """Es laufen gerade zu viele Demos gleichzeitig."""
+
+
+def demo_vat_id(number: int) -> str:
+    """USt-IdNr. mit gültiger Prüfziffer. Führende Nullen vergibt das Bundeszentralamt nicht."""
+    digits = f"{number:08d}"
+    return f"DE{digits}{mod_11_10.calc_check_digit(digits)}"
 
 
 def demo_iban(account: int) -> str:
@@ -116,7 +123,7 @@ def create_invoices(workspace: Workspace, users: dict[str, User]) -> None:
             street=street,
             postal_code=postal_code,
             city=city,
-            vat_id=f"DE{index:09d}",
+            vat_id=demo_vat_id(index),
         )
         supplier_cost_centers[key] = cost_centers[cost_center]
         ibans[key] = SupplierIban(workspace=workspace, supplier=suppliers[key], iban=demo_iban(index * 1117))

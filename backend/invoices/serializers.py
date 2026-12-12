@@ -1,3 +1,4 @@
+from dataclasses import asdict
 from typing import Any
 
 from django.utils import timezone
@@ -6,6 +7,7 @@ from rest_framework import serializers
 
 from audit.models import AuditEntry
 from invoices import fields, rules
+from invoices.checks import Level, run_checks
 from invoices.editing import EDITABLE
 from invoices.extraction import normalize_iban
 from invoices.intake import words_for
@@ -107,6 +109,19 @@ class FieldInfoSerializer(serializers.Serializer):
     box = BoxSerializer(allow_null=True, help_text="Fundstelle im Dokument, falls bekannt.")
 
 
+class FindingSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    level = serializers.ChoiceField(choices=Level.choices)
+    title = serializers.CharField()
+    action = serializers.CharField()
+    field = serializers.CharField(allow_null=True)
+    related = serializers.UUIDField(allow_null=True)
+
+
+class RejectSerializer(serializers.Serializer):
+    reason = serializers.CharField(max_length=500)
+
+
 class InvoiceDetailSerializer(InvoiceListSerializer):
     lines = InvoiceLineSerializer(many=True, read_only=True)
     audit_entries = AuditEntrySerializer(many=True, read_only=True)
@@ -114,6 +129,7 @@ class InvoiceDetailSerializer(InvoiceListSerializer):
     document = DocumentSerializer(read_only=True, allow_null=True, default=None)
     fields = serializers.SerializerMethodField(method_name="describe_fields")  # type: ignore[assignment]
     can_edit = serializers.SerializerMethodField()
+    findings = serializers.SerializerMethodField()
 
     class Meta(InvoiceListSerializer.Meta):
         fields = [
@@ -130,8 +146,13 @@ class InvoiceDetailSerializer(InvoiceListSerializer):
             "document",
             "fields",
             "can_edit",
+            "findings",
         ]
         read_only_fields = fields
+
+    @extend_schema_field(FindingSerializer(many=True))
+    def get_findings(self, invoice: Invoice) -> list[dict[str, Any]]:
+        return [asdict(finding) for finding in run_checks(invoice, timezone.localdate())]
 
     def get_can_edit(self, invoice: Invoice) -> bool:
         user = self.context["request"].user
