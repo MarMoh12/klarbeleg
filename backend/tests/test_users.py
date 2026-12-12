@@ -107,6 +107,4 @@ class TestCustomerMode:
 
     def test_company_is_set_up_only_once(self, company):
         with pytest.raises(CommandError):
-            call_command(
-                "setup_company", company="X", email="x@example.com", first_name="X", last_name="Y"
-            )
+            call_command("setup_company", company="X", email="x@example.com", first_name="X", last_name="Y")

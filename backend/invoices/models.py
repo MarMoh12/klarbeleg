@@ -25,6 +25,12 @@ class InvoiceStatus(models.TextChoices):
 CLOSED = [InvoiceStatus.EXPORTED, InvoiceStatus.REJECTED]
 
 
+class InvoiceChannel(models.TextChoices):
+    UPLOAD = "upload", "Hochgeladen"
+    SAMPLE = "sample", "Beispielrechnung"
+    SEED = "seed", "Beispieldaten"
+
+
 class Supplier(WorkspaceOwned):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField("Name", max_length=200)
@@ -46,9 +52,7 @@ class SupplierIban(WorkspaceOwned):
     iban = models.CharField("IBAN", max_length=34)
 
     class Meta:
-        constraints = [
-            models.UniqueConstraint(fields=["supplier", "iban"], name="iban_unique_per_supplier")
-        ]
+        constraints = [models.UniqueConstraint(fields=["supplier", "iban"], name="iban_unique_per_supplier")]
 
     def __str__(self) -> str:
         return self.iban
@@ -61,9 +65,7 @@ class CostCenter(WorkspaceOwned):
     class Meta:
         ordering = ["number"]
         constraints = [
-            models.UniqueConstraint(
-                fields=["workspace", "number"], name="cost_center_unique_in_workspace"
-            )
+            models.UniqueConstraint(fields=["workspace", "number"], name="cost_center_unique_in_workspace")
         ]
 
     def __str__(self) -> str:
@@ -102,11 +104,11 @@ class Invoice(WorkspaceOwned):
     captured_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.RESTRICT, related_name="captured_invoices"
     )
-    status = models.CharField(
-        "Status", max_length=20, choices=InvoiceStatus, default=InvoiceStatus.RECEIVED
-    )
+    status = models.CharField("Status", max_length=20, choices=InvoiceStatus, default=InvoiceStatus.RECEIVED)
+    channel = models.CharField(max_length=10, choices=InvoiceChannel, default=InvoiceChannel.UPLOAD)
     number = models.CharField("Rechnungsnummer", max_length=100, blank=True)
     invoice_date = models.DateField("Rechnungsdatum", null=True, blank=True)
+    service_date = models.DateField("Leistungsdatum", null=True, blank=True)
     due_date = models.DateField("Fällig am", null=True, blank=True)
     net_amount = models.DecimalField("Netto", max_digits=12, decimal_places=2, null=True)
     tax_amount = models.DecimalField("Steuer", max_digits=12, decimal_places=2, null=True)
@@ -117,6 +119,9 @@ class Invoice(WorkspaceOwned):
     discount_until = models.DateField("Skonto bis", null=True, blank=True)
     iban = models.CharField("IBAN", max_length=34, blank=True)
     received_at = models.DateTimeField("Eingegangen am")
+    field_sources = models.JSONField(
+        default=dict, help_text='Herkunft je Feld: {"number": {"source": "einvoice", "status": "sure"}}'
+    )
 
     objects: ClassVar[Any] = InvoiceQuerySet.as_manager()
 
@@ -135,6 +140,19 @@ class Invoice(WorkspaceOwned):
     def discount_amount(self) -> Decimal | None:
         return rules.discount_amount(self.gross_amount, self.discount_percent)
 
+    def suggested_cost_center(self) -> "CostCenter | None":
+        """Kostenstelle der letzten Rechnung desselben Lieferanten."""
+        if self.supplier_id is None:
+            return None
+        previous = (
+            Invoice.objects.filter(supplier_id=self.supplier_id, cost_center__isnull=False)
+            .exclude(pk=self.pk)
+            .order_by("-received_at")
+            .select_related("cost_center")
+            .first()
+        )
+        return previous.cost_center if previous else None
+
 
 class InvoiceLine(WorkspaceOwned):
     invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name="lines")
@@ -150,3 +168,46 @@ class InvoiceLine(WorkspaceOwned):
 
     def __str__(self) -> str:
         return self.description
+
+
+class DocumentKind(models.TextChoices):
+    PDF = "pdf", "PDF"
+    XML = "xml", "E-Rechnung (XML)"
+    IMAGE = "image", "Foto"
+
+
+class Document(WorkspaceOwned):
+    """Die Originaldatei einer Rechnung. Sie wird nie verändert, ihr Prüfwert ist gespeichert.
+
+    Dateien liegen außerhalb des Web-Verzeichnisses unter FILES_ROOT/<Arbeitsbereich>/<Beleg>.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    invoice = models.OneToOneField(Invoice, on_delete=models.CASCADE, related_name="document")
+    kind = models.CharField(max_length=10, choices=DocumentKind)
+    content_type = models.CharField(max_length=100)
+    filename = models.CharField("Dateiname", max_length=200)
+    size = models.PositiveIntegerField()
+    sha256 = models.CharField(max_length=64)
+    original_name = models.CharField(max_length=50)
+    # Was angezeigt wird: das Original oder bei XML eine daraus erzeugte Ansicht.
+    display_name = models.CharField(max_length=50, blank=True)
+    page_sizes = models.JSONField(default=list, help_text="[[Breite, Höhe], ...] je Seite")
+    text_layer = models.JSONField(null=True, blank=True, help_text="Wörter mit Position")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self) -> str:
+        return self.filename
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        if not self.display_name and self.kind != DocumentKind.XML:
+            self.display_name = self.original_name
+        super().save(*args, **kwargs)
+
+    @property
+    def display_kind(self) -> str:
+        return DocumentKind.IMAGE if self.kind == DocumentKind.IMAGE else DocumentKind.PDF
+
+    @property
+    def is_generated_view(self) -> bool:
+        return self.kind == DocumentKind.XML

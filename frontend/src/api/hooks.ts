@@ -56,13 +56,6 @@ export function useInvoices(query: InvoiceQuery) {
   })
 }
 
-export function useInvoice(id: string) {
-  return useQuery({
-    queryKey: ['invoice', id],
-    queryFn: () => unwrap(api.GET('/api/invoices/{id}/', { params: { path: { id } } })),
-  })
-}
-
 export function useSuppliers() {
   return useQuery({
     queryKey: ['suppliers'],

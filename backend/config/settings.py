@@ -102,6 +102,11 @@ if FRONTEND_DIST.is_dir():
     WHITENOISE_ROOT = FRONTEND_DIST
 WHITENOISE_IMMUTABLE_FILE_TEST = r"^/assets/.+-[A-Za-z0-9_-]{8}\..+$"
 
+# Belege liegen außerhalb des Web-Verzeichnisses und werden nur nach Rechteprüfung ausgeliefert.
+FILES_ROOT = Path(os.environ.get("FILES_ROOT", "/data/files"))
+MAX_UPLOAD_BYTES = 10_000_000
+DEMO_MAX_UPLOADS = int(os.environ.get("DEMO_MAX_UPLOADS", "25"))
+
 COOKIE_SECURE = env_bool("COOKIE_SECURE", True)
 SESSION_COOKIE_SECURE = COOKIE_SECURE
 SESSION_COOKIE_HTTPONLY = True
@@ -130,6 +135,7 @@ REST_FRAMEWORK = {
         "user": os.environ.get("USER_RATE", "240/min"),
         "login": os.environ.get("LOGIN_RATE", "10/min"),
         "demo": os.environ.get("DEMO_RATE", "10/hour"),
+        "upload": os.environ.get("UPLOAD_RATE", "60/hour"),
     },
     # Anzahl der vorgeschalteten Proxys. Nur so lässt sich die Besucheradresse nicht fälschen.
     "NUM_PROXIES": int(os.environ.get("NUM_PROXIES", "0")),
@@ -151,5 +157,9 @@ LOGGING = {
     "disable_existing_loggers": False,
     "handlers": {"console": {"class": "logging.StreamHandler"}},
     "root": {"handlers": ["console"], "level": "INFO"},
-    "loggers": {"procrastinate": {"level": "WARNING"}},
+    "loggers": {
+        "procrastinate": {"level": "WARNING"},
+        "fontTools": {"level": "WARNING"},
+        "pdfminer": {"level": "WARNING"},
+    },
 }

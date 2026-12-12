@@ -32,6 +32,8 @@ services:
       - "127.0.0.1:${APP_PORT:-8090}:8000"
     depends_on:
       db: { condition: service_healthy }
+    volumes:
+      - files:/data/files
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health/')"]
       interval: 5s
@@ -42,6 +44,8 @@ services:
     image: klarbeleg
     command: worker
     environment: *env
+    volumes:
+      - files:/data/files
     depends_on:
       web: { condition: service_healthy }
 
@@ -58,3 +62,4 @@ services:
 
 volumes:
   db:
+  files:

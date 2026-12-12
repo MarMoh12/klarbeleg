@@ -57,6 +57,22 @@ Im Kundenbetrieb vergibt die Administration ein Startpasswort. In der Demo gibt 
 
 Die Zähler liegen in PostgreSQL, damit sie über mehrere Prozesse gelten. Ein Redis ist dafür nicht nötig.
 
+## E-Rechnungen
+
+Die Bibliothek `factur-x` holt die XML-Daten aus ZUGFeRD- und Factur-X-PDFs und erzeugt die Beispielrechnungen. Gelesen wird mit eigenem Code über `defusedxml`, für CII (ZUGFeRD, XRechnung) und UBL (XRechnung). Skonto steht in XRechnung als `#SKONTO#TAGE=..#PROZENT=..#`.
+
+Der KoSIT-Validator ist nicht eingebunden. Die Oberfläche sagt deshalb „gelesen“ und nie „gültig“.
+
+Reine XML-Rechnungen haben kein Schriftbild. Zur Ansicht erzeugt Klarbeleg daraus eine Seite und kennzeichnet sie so. Das Original bleibt die XML-Datei und lässt sich herunterladen.
+
+## Belege und Fundstellen
+
+Dateien liegen außerhalb des Web-Verzeichnisses unter `FILES_ROOT/<Arbeitsbereich>/<Beleg>` und werden nur nach Rechteprüfung ausgeliefert, Seiten als Bild. So braucht der Browser keinen PDF-Betrachter, und die Content Security Policy bleibt streng.
+
+Fundstellen werden bei jedem Abruf aus der Textebene des PDFs und den aktuellen Werten bestimmt. Ändert jemand einen Wert, zeigt die Markierung die Stelle des neuen Werts, falls er im Beleg steht. Sonst wird nichts markiert.
+
+Die Belege der 30 Beispielrechnungen entstehen erst beim ersten Öffnen. Alle beim Demo-Start zu erzeugen, dauerte etwa sechs Sekunden.
+
 ## Mailpit
 
 Kommt mit dem ersten Mailversand in Meilenstein 5 dazu.

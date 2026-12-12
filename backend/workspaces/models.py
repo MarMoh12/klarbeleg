@@ -41,9 +41,7 @@ class User(AbstractUser):
     class Meta:
         ordering = ["last_name", "first_name"]
         constraints = [
-            models.UniqueConstraint(
-                fields=["workspace", "email"], name="user_email_unique_in_workspace"
-            )
+            models.UniqueConstraint(fields=["workspace", "email"], name="user_email_unique_in_workspace")
         ]
 
     @property
@@ -80,6 +78,4 @@ class WorkspaceOwned(models.Model):
             target = getattr(self, field.name)
             target_workspace = getattr(target, "workspace_id", None)
             if target_workspace is not None and target_workspace != self.workspace_id:
-                raise ValidationError(
-                    f"{field.verbose_name}: gehört zu einem anderen Arbeitsbereich."
-                )
+                raise ValidationError(f"{field.verbose_name}: gehört zu einem anderen Arbeitsbereich.")

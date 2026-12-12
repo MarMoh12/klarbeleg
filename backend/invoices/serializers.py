@@ -1,9 +1,17 @@
+from typing import Any
+
 from django.utils import timezone
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from audit.models import AuditEntry
-from invoices import rules
-from invoices.models import Invoice, InvoiceLine, Supplier
+from invoices import fields, rules
+from invoices.editing import EDITABLE
+from invoices.extraction import normalize_iban
+from invoices.intake import words_for
+from invoices.models import CostCenter, Document, Invoice, InvoiceLine, Supplier
+from invoices.textlayer import locate
+from workspaces.models import Role
 
 
 class InvoiceListSerializer(serializers.ModelSerializer):
@@ -66,26 +74,144 @@ class AuditEntrySerializer(serializers.ModelSerializer):
 
     class Meta:
         model = AuditEntry
-        fields = ["id", "action", "action_label", "actor_name", "note", "created_at"]
+        fields = ["id", "action", "action_label", "actor_name", "note", "changes", "created_at"]
         read_only_fields = fields
+
+
+class DocumentSerializer(serializers.ModelSerializer):
+    kind_label = serializers.CharField(source="get_kind_display", read_only=True)
+    is_generated_view = serializers.BooleanField(read_only=True)
+    page_sizes = serializers.ListField(child=serializers.ListField(child=serializers.FloatField()))
+
+    class Meta:
+        model = Document
+        fields = ["kind", "kind_label", "filename", "size", "sha256", "page_sizes", "is_generated_view"]
+        read_only_fields = fields
+
+
+class BoxSerializer(serializers.Serializer):
+    page = serializers.IntegerField()
+    x = serializers.FloatField()
+    y = serializers.FloatField()
+    width = serializers.FloatField()
+    height = serializers.FloatField()
+
+
+class FieldInfoSerializer(serializers.Serializer):
+    name = serializers.ChoiceField(choices=fields.FIELD_NAMES)
+    # Gleichnamige Attribute von Field werden beim Anlegen des Serializers ersetzt.
+    label = serializers.CharField()  # type: ignore[assignment]
+    required = serializers.BooleanField()  # type: ignore[assignment]
+    source = serializers.ChoiceField(choices=fields.Source.choices, allow_null=True)  # type: ignore[assignment]
+    status = serializers.ChoiceField(choices=fields.Certainty.choices, allow_null=True)
+    box = BoxSerializer(allow_null=True, help_text="Fundstelle im Dokument, falls bekannt.")
 
 
 class InvoiceDetailSerializer(InvoiceListSerializer):
     lines = InvoiceLineSerializer(many=True, read_only=True)
     audit_entries = AuditEntrySerializer(many=True, read_only=True)
     captured_by_name = serializers.CharField(source="captured_by.full_name", read_only=True)
+    document = DocumentSerializer(read_only=True, allow_null=True, default=None)
+    fields = serializers.SerializerMethodField(method_name="describe_fields")  # type: ignore[assignment]
+    can_edit = serializers.SerializerMethodField()
 
     class Meta(InvoiceListSerializer.Meta):
         fields = [
             *InvoiceListSerializer.Meta.fields,
+            "supplier",
+            "cost_center",
+            "service_date",
             "net_amount",
             "tax_amount",
             "iban",
             "captured_by_name",
             "lines",
             "audit_entries",
+            "document",
+            "fields",
+            "can_edit",
         ]
         read_only_fields = fields
+
+    def get_can_edit(self, invoice: Invoice) -> bool:
+        user = self.context["request"].user
+        return invoice.status in EDITABLE and user.role in {Role.ACCOUNTING, Role.ADMIN}
+
+    @extend_schema_field(FieldInfoSerializer(many=True))
+    def describe_fields(self, invoice: Invoice) -> list[dict[str, Any]]:
+        document = getattr(invoice, "document", None)
+        words = words_for(document) if document is not None else None
+        result = []
+        for name, label, required in fields.FIELDS:
+            value = invoice.supplier.name if name == "supplier" and invoice.supplier else None
+            if name != "supplier":
+                value = getattr(invoice, name)
+            origin = invoice.field_sources.get(name, {})
+            result.append(
+                {
+                    "name": name,
+                    "label": label,
+                    "required": required,
+                    "source": origin.get("source"),
+                    "status": origin.get("status"),
+                    "box": locate(words, value, last=name == "gross_amount") if words else None,
+                }
+            )
+        return result
+
+
+class WorkspaceRelatedField(serializers.PrimaryKeyRelatedField):
+    """Lässt nur Datensätze des eigenen Arbeitsbereichs zu."""
+
+    def get_queryset(self) -> Any:
+        queryset = super().get_queryset()
+        assert queryset is not None  # noqa: S101
+        return queryset.filter(workspace=self.context["request"].user.workspace)
+
+
+class InvoiceUpdateSerializer(serializers.ModelSerializer):
+    supplier = WorkspaceRelatedField(queryset=Supplier.objects.all(), allow_null=True)
+    cost_center = WorkspaceRelatedField(queryset=CostCenter.objects.all(), allow_null=True)
+
+    class Meta:
+        model = Invoice
+        fields = [
+            "supplier",
+            "cost_center",
+            "number",
+            "invoice_date",
+            "service_date",
+            "due_date",
+            "net_amount",
+            "tax_amount",
+            "gross_amount",
+            "discount_percent",
+            "discount_until",
+            "iban",
+        ]
+        extra_kwargs = {
+            "discount_percent": {"min_value": 0, "max_value": 20},
+        }
+
+    def validate_iban(self, value: str) -> str:
+        iban = normalize_iban(value)
+        if iban and not iban.isalnum():
+            raise serializers.ValidationError("Eine IBAN besteht nur aus Buchstaben und Ziffern.")
+        return iban
+
+
+class UploadSerializer(serializers.Serializer):
+    files = serializers.ListField(child=serializers.FileField(), min_length=1, max_length=10)
+
+
+class UploadResultSerializer(serializers.Serializer):
+    filename = serializers.CharField()
+    invoice = serializers.UUIDField(allow_null=True)
+    error = serializers.CharField(allow_blank=True)
+
+
+class SampleSerializer(serializers.Serializer):
+    key = serializers.ChoiceField(choices=["einvoice", "discount", "duplicate", "fraud"])
 
 
 class SupplierSerializer(serializers.ModelSerializer):
@@ -109,6 +235,13 @@ class SupplierSerializer(serializers.ModelSerializer):
             "invoice_count",
             "open_total",
         ]
+        read_only_fields = fields
+
+
+class CostCenterSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CostCenter
+        fields = ["id", "number", "name"]
         read_only_fields = fields
 
 

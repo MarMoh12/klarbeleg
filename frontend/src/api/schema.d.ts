@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/cost-centers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Für alle Ansichten mit fachlichen Daten: liest und schreibt nur im eigenen Bereich. */
+        get: operations["cost_centers_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/demo/reset/": {
         parameters: {
             query?: never;
@@ -83,6 +100,92 @@ export interface paths {
         get: operations["invoices_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Für alle Ansichten mit fachlichen Daten: liest und schreibt nur im eigenen Bereich. */
+        patch: operations["invoices_partial_update"];
+        trace?: never;
+    };
+    "/api/invoices/{id}/original/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Die unveränderte Originaldatei, nur zum Herunterladen. */
+        get: operations["invoices_original_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invoices/{id}/pages/{number}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Für alle Ansichten mit fachlichen Daten: liest und schreibt nur im eigenen Bereich. */
+        get: operations["invoices_pages_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invoices/{id}/submit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Für alle Ansichten mit fachlichen Daten: liest und schreibt nur im eigenen Bereich. */
+        post: operations["invoices_submit_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invoices/sample/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Legt in der Demo eine vorbereitete Beispielrechnung an, als wäre sie hochgeladen. */
+        post: operations["invoices_sample_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invoices/upload/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Für alle Ansichten mit fachlichen Daten: liest und schreibt nur im eigenen Bereich. */
+        post: operations["invoices_upload_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -211,6 +314,7 @@ export interface components {
     schemas: {
         /**
          * @description * `received` - Rechnung eingegangen
+         *     * `read` - Daten ausgelesen
          *     * `changed` - Angaben geändert
          *     * `submitted` - Zur Freigabe gegeben
          *     * `approved` - Freigegeben
@@ -219,15 +323,45 @@ export interface components {
          *     * `exported` - Exportiert
          * @enum {string}
          */
-        ActionEnum: "received" | "changed" | "submitted" | "approved" | "rejected" | "queried" | "exported";
+        ActionEnum: "received" | "read" | "changed" | "submitted" | "approved" | "rejected" | "queried" | "exported";
         AuditEntry: {
             readonly id: number;
             readonly action: components["schemas"]["ActionEnum"];
             readonly action_label: string;
             readonly actor_name: string;
             readonly note: string;
+            /** @description {"feld": {"old": ..., "new": ...}} */
+            readonly changes: unknown;
             /** Format: date-time */
             readonly created_at: string;
+        };
+        Box: {
+            page: number;
+            /** Format: double */
+            x: number;
+            /** Format: double */
+            y: number;
+            /** Format: double */
+            width: number;
+            /** Format: double */
+            height: number;
+        };
+        CostCenter: {
+            readonly id: number;
+            /** Nummer */
+            readonly number: string;
+            /** Bezeichnung */
+            readonly name: string;
+        };
+        Document: {
+            readonly kind: components["schemas"]["KindEnum"];
+            readonly kind_label: string;
+            /** Dateiname */
+            readonly filename: string;
+            readonly size: number;
+            readonly sha256: string;
+            page_sizes: number[][];
+            readonly is_generated_view: boolean;
         };
         DueDay: {
             count: number;
@@ -236,6 +370,22 @@ export interface components {
             /** Format: date */
             date: string;
         };
+        FieldInfo: {
+            name: components["schemas"]["NameEnum"];
+            label: string;
+            required: boolean;
+            source: (components["schemas"]["SourceEnum"] | components["schemas"]["NullEnum"]) | null;
+            status: (components["schemas"]["FieldInfoStatusEnum"] | components["schemas"]["NullEnum"]) | null;
+            /** @description Fundstelle im Dokument, falls bekannt. */
+            box: components["schemas"]["Box"] | null;
+        };
+        /**
+         * @description * `sure` - Sicher
+         *     * `check` - Bitte prüfen
+         *     * `missing` - Nicht gefunden
+         * @enum {string}
+         */
+        FieldInfoStatusEnum: "sure" | "check" | "missing";
         Figure: {
             count: number;
             /** Format: decimal */
@@ -285,6 +435,14 @@ export interface components {
              * Format: date-time
              */
             readonly received_at: string;
+            /** Format: uuid */
+            readonly supplier: string | null;
+            readonly cost_center: number | null;
+            /**
+             * Leistungsdatum
+             * Format: date
+             */
+            readonly service_date: string | null;
             /**
              * Netto
              * Format: decimal
@@ -299,6 +457,9 @@ export interface components {
             readonly captured_by_name: string;
             readonly lines: components["schemas"]["InvoiceLine"][];
             readonly audit_entries: components["schemas"]["AuditEntry"][];
+            readonly document: components["schemas"]["Document"] | null;
+            readonly fields: components["schemas"]["FieldInfo"][];
+            readonly can_edit: boolean;
         };
         InvoiceLine: {
             readonly position: number;
@@ -382,6 +543,21 @@ export interface components {
          * @enum {string}
          */
         InvoiceStatusEnum: "received" | "reading" | "review" | "in_approval" | "query" | "approved" | "exported" | "rejected";
+        /**
+         * @description * `einvoice` - einvoice
+         *     * `discount` - discount
+         *     * `duplicate` - duplicate
+         *     * `fraud` - fraud
+         * @enum {string}
+         */
+        KeyEnum: "einvoice" | "discount" | "duplicate" | "fraud";
+        /**
+         * @description * `pdf` - PDF
+         *     * `xml` - E-Rechnung (XML)
+         *     * `image` - Foto
+         * @enum {string}
+         */
+        KindEnum: "pdf" | "xml" | "image";
         LoginRequest: {
             /** Format: email */
             email: string;
@@ -425,6 +601,23 @@ export interface components {
             /** @description Startpasswort, nur beim Anlegen im Kundenbetrieb. */
             password?: string;
         };
+        /**
+         * @description * `supplier` - supplier
+         *     * `number` - number
+         *     * `invoice_date` - invoice_date
+         *     * `service_date` - service_date
+         *     * `due_date` - due_date
+         *     * `net_amount` - net_amount
+         *     * `tax_amount` - tax_amount
+         *     * `gross_amount` - gross_amount
+         *     * `discount_percent` - discount_percent
+         *     * `discount_until` - discount_until
+         *     * `iban` - iban
+         * @enum {string}
+         */
+        NameEnum: "supplier" | "number" | "invoice_date" | "service_date" | "due_date" | "net_amount" | "tax_amount" | "gross_amount" | "discount_percent" | "discount_until" | "iban";
+        /** @enum {unknown} */
+        NullEnum: null;
         Overview: {
             /** Format: date */
             today: string;
@@ -451,6 +644,69 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["InvoiceList"][];
         };
+        PaginatedUploadResultList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["UploadResult"][];
+        };
+        PatchedInvoiceUpdateRequest: {
+            /** Format: uuid */
+            supplier?: string | null;
+            cost_center?: number | null;
+            /** Rechnungsnummer */
+            number?: string;
+            /**
+             * Rechnungsdatum
+             * Format: date
+             */
+            invoice_date?: string | null;
+            /**
+             * Leistungsdatum
+             * Format: date
+             */
+            service_date?: string | null;
+            /**
+             * Fällig am
+             * Format: date
+             */
+            due_date?: string | null;
+            /**
+             * Netto
+             * Format: decimal
+             */
+            net_amount?: string | null;
+            /**
+             * Steuer
+             * Format: decimal
+             */
+            tax_amount?: string | null;
+            /**
+             * Brutto
+             * Format: decimal
+             */
+            gross_amount?: string | null;
+            /**
+             * Skonto in Prozent
+             * Format: decimal
+             */
+            discount_percent?: string | null;
+            /**
+             * Skonto bis
+             * Format: date
+             */
+            discount_until?: string | null;
+            iban?: string;
+        };
         /** @description Benutzerverwaltung durch die Administration. */
         PatchedManagedUserRequest: {
             first_name?: string;
@@ -476,6 +732,9 @@ export interface components {
          * @enum {string}
          */
         RoleEnum: "accounting" | "approver" | "admin";
+        SampleRequest: {
+            key: components["schemas"]["KeyEnum"];
+        };
         Session: {
             demo_mode: boolean;
             user: components["schemas"]["User"] | null;
@@ -483,6 +742,13 @@ export interface components {
             /** @description Personen, in deren Rolle man in der Demo wechseln kann. */
             demo_users: components["schemas"]["User"][];
         };
+        /**
+         * @description * `einvoice` - E-Rechnung
+         *     * `ai` - KI
+         *     * `human` - Von Hand
+         * @enum {string}
+         */
+        SourceEnum: "einvoice" | "ai" | "human";
         Supplier: {
             /** Format: uuid */
             readonly id: string;
@@ -505,6 +771,15 @@ export interface components {
         SwitchUserRequest: {
             /** Format: uuid */
             user_id: string;
+        };
+        UploadRequest: {
+            files: string[];
+        };
+        UploadResult: {
+            filename: string;
+            /** Format: uuid */
+            invoice: string | null;
+            error: string;
         };
         User: {
             /** Format: uuid */
@@ -532,6 +807,25 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    cost_centers_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostCenter"][];
+                };
+            };
+        };
+    };
     demo_reset_create: {
         parameters: {
             query?: never;
@@ -635,6 +929,148 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InvoiceDetail"];
+                };
+            };
+        };
+    };
+    invoices_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Ein UUID-String, der invoice identifiziert. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedInvoiceUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceDetail"];
+                };
+            };
+        };
+    };
+    invoices_original_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Ein UUID-String, der invoice identifiziert. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+        };
+    };
+    invoices_pages_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Ein UUID-String, der invoice identifiziert. */
+                id: string;
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/webp": string;
+                };
+            };
+        };
+    };
+    invoices_submit_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Ein UUID-String, der invoice identifiziert. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceDetail"];
+                };
+            };
+        };
+    };
+    invoices_sample_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SampleRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceDetail"];
+                };
+            };
+        };
+    };
+    invoices_upload_create: {
+        parameters: {
+            query?: {
+                /** @description Eine Seitenzahl in der paginierten Ergebnismenge. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["UploadRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedUploadResultList"];
                 };
             };
         };

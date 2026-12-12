@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router'
 
 import { type InvoiceFilter, useInvoices } from '../api/hooks'
 import { InvoiceRows } from '../components/InvoiceRows'
+import { UploadZone } from '../components/UploadZone'
 import { Button, Empty, inputClass, Loaded, PageTitle } from '../components/ui'
 import { plural } from '../lib/format'
 
@@ -23,7 +24,7 @@ const FILTERS: [InvoiceFilter, string][] = [
 
 const PAGE_SIZE = 50
 
-export function InvoicesPage() {
+export function InvoicesPage({ canCapture, demo }: { canCapture: boolean; demo: boolean }) {
   const [params, setParams] = useSearchParams()
   const filter = FILTERS.find(([key]) => key === params.get('filter'))?.[0] ?? 'all'
   const search = params.get('suche') ?? ''
@@ -45,6 +46,7 @@ export function InvoicesPage() {
   return (
     <>
       <PageTitle>Rechnungen</PageTitle>
+      {canCapture && <UploadZone demo={demo} />}
       <div className="mb-5 grid gap-3 sm:grid-cols-[15rem_1fr]">
         <label>
           <span className="sr-only">Filter</span>

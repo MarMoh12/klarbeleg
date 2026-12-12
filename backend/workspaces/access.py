@@ -3,7 +3,7 @@
 from typing import Any, cast
 
 from rest_framework.authentication import SessionAuthentication
-from rest_framework.permissions import BasePermission
+from rest_framework.permissions import SAFE_METHODS, BasePermission
 from rest_framework.request import Request
 
 from workspaces.models import Role, User, Workspace
@@ -35,6 +35,20 @@ class IsAdmin(IsWorkspaceMember):
 
     def has_permission(self, request: Request, view: Any) -> bool:
         return super().has_permission(request, view) and current_user(request).role == Role.ADMIN
+
+
+class CanCapture(IsWorkspaceMember):
+    """Alle im Unternehmen dürfen lesen. Erfassen und ändern dürfen Buchhaltung und Administration."""
+
+    message = "Dafür brauchen Sie die Rolle Buchhaltung."
+
+    def has_permission(self, request: Request, view: Any) -> bool:
+        if not super().has_permission(request, view):
+            return False
+        return request.method in SAFE_METHODS or current_user(request).role in {
+            Role.ACCOUNTING,
+            Role.ADMIN,
+        }
 
 
 def current_user(request: Request) -> User:

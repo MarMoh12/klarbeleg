@@ -3,6 +3,22 @@ info:
   title: Klarbeleg API
   version: 1.0.0
 paths:
+  /api/cost-centers/:
+    get:
+      operationId: cost_centers_list
+      description: 'Für alle Ansichten mit fachlichen Daten: liest und schreibt nur
+        im eigenen Bereich.'
+      tags:
+      - cost-centers
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CostCenter'
+          description: ''
   /api/demo/reset/:
     post:
       operationId: demo_reset_create
@@ -114,6 +130,152 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/InvoiceDetail'
+          description: ''
+    patch:
+      operationId: invoices_partial_update
+      description: 'Für alle Ansichten mit fachlichen Daten: liest und schreibt nur
+        im eigenen Bereich.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Ein UUID-String, der invoice identifiziert.
+        required: true
+      tags:
+      - invoices
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedInvoiceUpdateRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceDetail'
+          description: ''
+  /api/invoices/{id}/original/:
+    get:
+      operationId: invoices_original_retrieve
+      description: Die unveränderte Originaldatei, nur zum Herunterladen.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Ein UUID-String, der invoice identifiziert.
+        required: true
+      tags:
+      - invoices
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/invoices/{id}/pages/{number}/:
+    get:
+      operationId: invoices_pages_retrieve
+      description: 'Für alle Ansichten mit fachlichen Daten: liest und schreibt nur
+        im eigenen Bereich.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Ein UUID-String, der invoice identifiziert.
+        required: true
+      - in: path
+        name: number
+        schema:
+          type: string
+          pattern: ^\d+$
+        required: true
+      tags:
+      - invoices
+      responses:
+        '200':
+          content:
+            image/webp:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/invoices/{id}/submit/:
+    post:
+      operationId: invoices_submit_create
+      description: 'Für alle Ansichten mit fachlichen Daten: liest und schreibt nur
+        im eigenen Bereich.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Ein UUID-String, der invoice identifiziert.
+        required: true
+      tags:
+      - invoices
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceDetail'
+          description: ''
+  /api/invoices/sample/:
+    post:
+      operationId: invoices_sample_create
+      description: Legt in der Demo eine vorbereitete Beispielrechnung an, als wäre
+        sie hochgeladen.
+      tags:
+      - invoices
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SampleRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceDetail'
+          description: ''
+  /api/invoices/upload/:
+    post:
+      operationId: invoices_upload_create
+      description: 'Für alle Ansichten mit fachlichen Daten: liest und schreibt nur
+        im eigenen Bereich.'
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Eine Seitenzahl in der paginierten Ergebnismenge.
+        schema:
+          type: integer
+      tags:
+      - invoices
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UploadRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUploadResultList'
           description: ''
   /api/overview/:
     get:
@@ -256,6 +418,7 @@ components:
     ActionEnum:
       enum:
       - received
+      - read
       - changed
       - submitted
       - approved
@@ -265,6 +428,7 @@ components:
       type: string
       description: |-
         * `received` - Rechnung eingegangen
+        * `read` - Daten ausgelesen
         * `changed` - Angaben geändert
         * `submitted` - Zur Freigabe gegeben
         * `approved` - Freigegeben
@@ -290,6 +454,9 @@ components:
         note:
           type: string
           readOnly: true
+        changes:
+          readOnly: true
+          description: '{"feld": {"old": ..., "new": ...}}'
         created_at:
           type: string
           format: date-time
@@ -298,9 +465,89 @@ components:
       - action
       - action_label
       - actor_name
+      - changes
       - created_at
       - id
       - note
+    Box:
+      type: object
+      properties:
+        page:
+          type: integer
+        x:
+          type: number
+          format: double
+        y:
+          type: number
+          format: double
+        width:
+          type: number
+          format: double
+        height:
+          type: number
+          format: double
+      required:
+      - height
+      - page
+      - width
+      - x
+      - y
+    CostCenter:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+          title: Nummer
+        name:
+          type: string
+          readOnly: true
+          title: Bezeichnung
+      required:
+      - id
+      - name
+      - number
+    Document:
+      type: object
+      properties:
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/KindEnum'
+          readOnly: true
+        kind_label:
+          type: string
+          readOnly: true
+        filename:
+          type: string
+          readOnly: true
+          title: Dateiname
+        size:
+          type: integer
+          readOnly: true
+        sha256:
+          type: string
+          readOnly: true
+        page_sizes:
+          type: array
+          items:
+            type: array
+            items:
+              type: number
+              format: double
+        is_generated_view:
+          type: boolean
+          readOnly: true
+      required:
+      - filename
+      - is_generated_view
+      - kind
+      - kind_label
+      - page_sizes
+      - sha256
+      - size
     DueDay:
       type: object
       properties:
@@ -317,6 +564,47 @@ components:
       - count
       - date
       - total
+    FieldInfo:
+      type: object
+      properties:
+        name:
+          $ref: '#/components/schemas/NameEnum'
+        label:
+          type: string
+        required:
+          type: boolean
+        source:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/SourceEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        status:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/FieldInfoStatusEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        box:
+          allOf:
+          - $ref: '#/components/schemas/Box'
+          nullable: true
+          description: Fundstelle im Dokument, falls bekannt.
+      required:
+      - box
+      - label
+      - name
+      - required
+      - source
+      - status
+    FieldInfoStatusEnum:
+      enum:
+      - sure
+      - check
+      - missing
+      type: string
+      description: |-
+        * `sure` - Sicher
+        * `check` - Bitte prüfen
+        * `missing` - Nicht gefunden
     Figure:
       type: object
       properties:
@@ -403,6 +691,21 @@ components:
           format: date-time
           readOnly: true
           title: Eingegangen am
+        supplier:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        cost_center:
+          type: integer
+          readOnly: true
+          nullable: true
+        service_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: Leistungsdatum
         net_amount:
           type: string
           format: decimal
@@ -433,14 +736,31 @@ components:
           items:
             $ref: '#/components/schemas/AuditEntry'
           readOnly: true
+        document:
+          allOf:
+          - $ref: '#/components/schemas/Document'
+          readOnly: true
+          nullable: true
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldInfo'
+          readOnly: true
+        can_edit:
+          type: boolean
+          readOnly: true
       required:
       - audit_entries
+      - can_edit
       - captured_by_name
+      - cost_center
       - cost_center_label
       - discount_amount
       - discount_percent
       - discount_until
+      - document
       - due_date
+      - fields
       - gross_amount
       - iban
       - id
@@ -451,8 +771,10 @@ components:
       - net_amount
       - number
       - received_at
+      - service_date
       - status
       - status_label
+      - supplier
       - supplier_name
       - tax_amount
     InvoiceLine:
@@ -606,6 +928,28 @@ components:
         * `approved` - Freigegeben
         * `exported` - Exportiert
         * `rejected` - Abgelehnt
+    KeyEnum:
+      enum:
+      - einvoice
+      - discount
+      - duplicate
+      - fraud
+      type: string
+      description: |-
+        * `einvoice` - einvoice
+        * `discount` - discount
+        * `duplicate` - duplicate
+        * `fraud` - fraud
+    KindEnum:
+      enum:
+      - pdf
+      - xml
+      - image
+      type: string
+      description: |-
+        * `pdf` - PDF
+        * `xml` - E-Rechnung (XML)
+        * `image` - Foto
     LoginRequest:
       type: object
       properties:
@@ -704,6 +1048,35 @@ components:
       - first_name
       - last_name
       - role
+    NameEnum:
+      enum:
+      - supplier
+      - number
+      - invoice_date
+      - service_date
+      - due_date
+      - net_amount
+      - tax_amount
+      - gross_amount
+      - discount_percent
+      - discount_until
+      - iban
+      type: string
+      description: |-
+        * `supplier` - supplier
+        * `number` - number
+        * `invoice_date` - invoice_date
+        * `service_date` - service_date
+        * `due_date` - due_date
+        * `net_amount` - net_amount
+        * `tax_amount` - tax_amount
+        * `gross_amount` - gross_amount
+        * `discount_percent` - discount_percent
+        * `discount_until` - discount_until
+        * `iban` - iban
+    NullEnum:
+      enum:
+      - null
     Overview:
       type: object
       properties:
@@ -760,6 +1133,90 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/InvoiceList'
+    PaginatedUploadResultList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/UploadResult'
+    PatchedInvoiceUpdateRequest:
+      type: object
+      properties:
+        supplier:
+          type: string
+          format: uuid
+          nullable: true
+        cost_center:
+          type: integer
+          nullable: true
+        number:
+          type: string
+          title: Rechnungsnummer
+          maxLength: 100
+        invoice_date:
+          type: string
+          format: date
+          nullable: true
+          title: Rechnungsdatum
+        service_date:
+          type: string
+          format: date
+          nullable: true
+          title: Leistungsdatum
+        due_date:
+          type: string
+          format: date
+          nullable: true
+          title: Fällig am
+        net_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+          title: Netto
+        tax_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+          title: Steuer
+        gross_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+          title: Brutto
+        discount_percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,2})?$
+          nullable: true
+          title: Skonto in Prozent
+        discount_until:
+          type: string
+          format: date
+          nullable: true
+          title: Skonto bis
+        iban:
+          type: string
+          maxLength: 34
     PatchedManagedUserRequest:
       type: object
       description: Benutzerverwaltung durch die Administration.
@@ -805,6 +1262,13 @@ components:
         * `accounting` - Buchhaltung
         * `approver` - Freigabe
         * `admin` - Administration
+    SampleRequest:
+      type: object
+      properties:
+        key:
+          $ref: '#/components/schemas/KeyEnum'
+      required:
+      - key
     Session:
       type: object
       properties:
@@ -828,6 +1292,16 @@ components:
       - demo_users
       - user
       - workspace
+    SourceEnum:
+      enum:
+      - einvoice
+      - ai
+      - human
+      type: string
+      description: |-
+        * `einvoice` - E-Rechnung
+        * `ai` - KI
+        * `human` - Von Hand
     Supplier:
       type: object
       properties:
@@ -890,6 +1364,33 @@ components:
           format: uuid
       required:
       - user_id
+    UploadRequest:
+      type: object
+      properties:
+        files:
+          type: array
+          items:
+            type: string
+            format: binary
+          maxItems: 10
+          minItems: 1
+      required:
+      - files
+    UploadResult:
+      type: object
+      properties:
+        filename:
+          type: string
+        invoice:
+          type: string
+          format: uuid
+          nullable: true
+        error:
+          type: string
+      required:
+      - error
+      - filename
+      - invoice
     User:
       type: object
       properties:

@@ -47,9 +47,7 @@ def test_lists_contain_only_own_records(api, user, stranger, path):
     response = api.get(f"/api/{path}/")
     rows = response.data["results"] if path == "invoices" else response.data
     model = Invoice if path == "invoices" else Supplier
-    own = {
-        str(pk) for pk in model.objects.for_workspace(user.workspace).values_list("pk", flat=True)
-    }
+    own = {str(pk) for pk in model.objects.for_workspace(user.workspace).values_list("pk", flat=True)}
     assert {row["id"] for row in rows} == own
 
 

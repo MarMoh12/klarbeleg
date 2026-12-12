@@ -79,9 +79,7 @@ def test_reset_restores_data_and_keeps_person(api, user):
 
 
 def test_expired_demo_is_locked_and_deleted(api, user, stranger):
-    Workspace.objects.filter(pk=user.workspace_id).update(
-        expires_at=timezone.now() - timedelta(minutes=1)
-    )
+    Workspace.objects.filter(pk=user.workspace_id).update(expires_at=timezone.now() - timedelta(minutes=1))
     assert api.get("/api/session/").data["user"] is None
     assert api.get("/api/invoices/").status_code in {401, 403}
 

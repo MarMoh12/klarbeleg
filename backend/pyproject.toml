@@ -10,6 +10,12 @@ dependencies = [
     "psycopg[binary,pool]>=3.3,<3.4",
     "gunicorn>=27,<28",
     "whitenoise>=6.12,<7",
+    "defusedxml>=0.7.1",
+    "factur-x>=7.10",
+    "fpdf2>=2.9,<3",
+    "pdfplumber>=0.11.11",
+    "pypdfium2>=5.15",
+    "pillow>=13",
 ]
 
 [dependency-groups]
@@ -31,14 +37,15 @@ testpaths = ["tests"]
 markers = ["customer_mode: läuft im Kundenbetrieb statt im Demo-Modus"]
 
 [tool.ruff]
-line-length = 100
+extend-exclude = ["*/migrations/*"]
+line-length = 110
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "DJ", "S", "RUF"]
 ignore = ["RUF012", "RUF001", "RUF002", "RUF003"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S101", "S105", "S106"]
+"tests/*" = ["S101", "S105", "S106", "E501"]
 "*/migrations/*" = ["E501"]
 
 [tool.mypy]
@@ -46,6 +53,14 @@ python_version = "3.13"
 plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
 check_untyped_defs = true
 exclude = ["migrations/"]
+
+[[tool.mypy.overrides]]
+module = ["facturx.*", "pypdfium2.*", "defusedxml.*", "pdfplumber.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disable_error_code = ["union-attr", "operator"]
 
 [tool.django-stubs]
 django_settings_module = "config.settings"

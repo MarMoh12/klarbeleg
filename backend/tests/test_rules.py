@@ -63,9 +63,7 @@ def test_database_queries_follow_the_same_rules(user):
     today = timezone.localdate()
     invoices = Invoice.objects.for_workspace(user.workspace)
     overdue = {
-        i.pk
-        for i in invoices
-        if rules.is_overdue(due_date=i.due_date, is_open=i.is_open, today=today)
+        i.pk for i in invoices if rules.is_overdue(due_date=i.due_date, is_open=i.is_open, today=today)
     }
     at_risk = {
         i.pk

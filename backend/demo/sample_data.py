@@ -11,6 +11,7 @@ from invoices.models import InvoiceStatus as S
 from workspaces.models import Role
 
 COMPANY_NAME = "Haselbrück Gebäudetechnik GmbH"
+COMPANY_ADDRESS = ("Am Wehr 8", "00120", "Talbrück")
 
 # Kürzel, Vorname, Nachname, Rolle, Funktion
 USERS = [
@@ -120,9 +121,7 @@ INVOICES = [
         S.REVIEW,
         [("Kopierpapier A4, Karton", "8", "24.90"), ("Ordner breit, 10 Stück", "3", "18.40")],
     ),
-    Sample(
-        "werkzeug", "HT-2291", 1, 14, S.REVIEW, [("Akku-Bohrhammer 18 V", "2", "389.00")], ("2", 7)
-    ),
+    Sample("werkzeug", "HT-2291", 1, 14, S.REVIEW, [("Akku-Bohrhammer 18 V", "2", "389.00")], ("2", 7)),
     Sample("tank", "TN-11864", 1, 10, S.REVIEW, [("Diesel, Sammelrechnung", "412.5", "1.39")]),
     Sample(
         "telefon",
@@ -272,3 +271,50 @@ INVOICES = [
         note="Das Zusatzpaket wurde nie bestellt.",
     ),
 ]
+
+
+# Diese freigegebene Rechnung kommt in der Demo als Dublette noch einmal.
+DUPLICATE_OF = "TS-771204"
+
+
+@dataclass(frozen=True)
+class SampleFile:
+    supplier: str
+    number: str
+    days_ago: int
+    payment_days: int
+    lines: list[tuple[str, str, str]]
+    discount: tuple[str, int] | None
+    einvoice: bool
+
+
+# Vorbereitete Rechnungen zum Ausprobieren. Die Dublette entsteht aus DUPLICATE_OF.
+SAMPLE_FILES = {
+    "einvoice": SampleFile(
+        "rohr",
+        "EW-88241",
+        1,
+        30,
+        [("Kupferrohr 15 mm, Stange 5 m", "40", "21.80"), ("Kugelhahn 3/4 Zoll", "24", "14.35")],
+        ("3", 10),
+        einvoice=True,
+    ),
+    "discount": SampleFile(
+        "sanitaer",
+        "Q-55203",
+        6,
+        30,
+        [("Wand-WC, Komplettset", "4", "389.00"), ("Unterputz-Spülkasten", "4", "214.50")],
+        ("3", 10),
+        einvoice=False,
+    ),
+    "fraud": SampleFile(
+        "software",
+        "DS-2068",
+        0,
+        14,
+        [("Lizenz Einsatzplanung, 25 Plätze", "25", "29.00"), ("Zusatzmodul Zeiterfassung", "1", "180.00")],
+        None,
+        einvoice=True,
+    ),
+}

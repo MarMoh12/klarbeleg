@@ -99,9 +99,7 @@ class ManagedUserSerializer(serializers.ModelSerializer):
         password = validated_data.pop("password", None)
         if settings.DEMO_MODE:
             return User.objects.create_user(username=f"demo-{uuid.uuid4()}", **validated_data)
-        return User.objects.create_user(
-            username=validated_data["email"], password=password, **validated_data
-        )
+        return User.objects.create_user(username=validated_data["email"], password=password, **validated_data)
 
     @transaction.atomic
     def update(self, instance: User, validated_data: dict[str, Any]) -> User:

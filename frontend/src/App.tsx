@@ -49,7 +49,15 @@ export function App() {
                   {data.user ? (
                     <Route element={<AppLayout session={data} />}>
                       <Route path="/uebersicht" element={<OverviewPage user={data.user} />} />
-                      <Route path="/rechnungen" element={<InvoicesPage />} />
+                      <Route
+                        path="/rechnungen"
+                        element={
+                          <InvoicesPage
+                            canCapture={data.user.role !== 'approver'}
+                            demo={data.demo_mode}
+                          />
+                        }
+                      />
                       <Route path="/rechnungen/:id" element={<InvoicePage />} />
                       <Route path="/lieferanten" element={<SuppliersPage />} />
                       {data.user.role === 'admin' && (

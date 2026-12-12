@@ -10,11 +10,16 @@ from django.utils import timezone
 
 from audit.models import AuditAction, AuditEntry, build_entry
 from demo import sample_data
+from demo.documents import EINVOICE_SUPPLIERS
 from demo.sample_data import Sample
 from invoices import rules
+from invoices.fields import FIELD_NAMES, Source, sources_for
 from invoices.models import (
     CostCenter,
+    Document,
+    DocumentKind,
     Invoice,
+    InvoiceChannel,
     InvoiceLine,
     InvoiceStatus,
     Supplier,
@@ -114,9 +119,7 @@ def create_invoices(workspace: Workspace, users: dict[str, User]) -> None:
             vat_id=f"DE{index:09d}",
         )
         supplier_cost_centers[key] = cost_centers[cost_center]
-        ibans[key] = SupplierIban(
-            workspace=workspace, supplier=suppliers[key], iban=demo_iban(index * 1117)
-        )
+        ibans[key] = SupplierIban(workspace=workspace, supplier=suppliers[key], iban=demo_iban(index * 1117))
     Supplier.objects.bulk_create(suppliers.values())
     SupplierIban.objects.bulk_create(ibans.values())
 
@@ -130,6 +133,9 @@ def create_invoices(workspace: Workspace, users: dict[str, User]) -> None:
         invoice.cost_center = supplier_cost_centers[sample.supplier]
         invoice.iban = ibans[sample.supplier].iban
         invoice.captured_by = users["accounting"]
+        invoice.channel = InvoiceChannel.SEED
+        source = Source.EINVOICE if sample.supplier in EINVOICE_SUPPLIERS else Source.HUMAN
+        invoice.field_sources = sources_for({name: True for name in FIELD_NAMES}, source)
         sample_lines = build_lines(invoice, sample)
         set_amounts(invoice, sample_lines, sample.tax_rate)
         invoices.append(invoice)
@@ -138,6 +144,7 @@ def create_invoices(workspace: Workspace, users: dict[str, User]) -> None:
     Invoice.objects.bulk_create(invoices)
     InvoiceLine.objects.bulk_create(lines)
     AuditEntry.objects.bulk_create(entries)
+    Document.objects.bulk_create(build_document(invoice) for invoice in invoices)
 
 
 def receipt_time(sample: Sample, position: int) -> datetime:
@@ -155,6 +162,7 @@ def build_invoice(workspace: Workspace, sample: Sample, received_at: datetime) -
         status=sample.status,
         number=sample.number,
         invoice_date=invoice_date,
+        service_date=invoice_date - timedelta(days=2),
         due_date=invoice_date + timedelta(days=sample.payment_days),
         received_at=received_at,
     )
@@ -211,3 +219,19 @@ def build_history(invoice: Invoice, sample: Sample, users: dict[str, User]) -> l
         )
         for number, (action, actor, note) in enumerate(steps)
     ]
+
+
+def build_document(invoice: Invoice) -> Document:
+    """Beleg zur Beispielrechnung. Die Datei entsteht erst beim ersten Öffnen (seed_file)."""
+    return Document(
+        workspace=invoice.workspace,
+        invoice=invoice,
+        kind=DocumentKind.PDF,
+        content_type="application/pdf",
+        filename=f"Rechnung_{invoice.number}.pdf",
+        size=0,
+        sha256="",
+        original_name="original.pdf",
+        display_name="original.pdf",
+        page_sizes=[[595.28, 841.89]],
+    )
