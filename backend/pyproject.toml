@@ -16,6 +16,7 @@ dependencies = [
     "pdfplumber>=0.11.11",
     "pypdfium2>=5.15",
     "pillow>=13",
+    "openai>=3.68,<4",
 ]
 
 [dependency-groups]

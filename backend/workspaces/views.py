@@ -10,6 +10,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from invoices import ai
 from workspaces.access import IsAdmin, WorkspaceScoped
 from workspaces.models import User, Workspace
 from workspaces.serializers import LoginSerializer, ManagedUserSerializer, SessionSerializer
@@ -27,6 +28,7 @@ def session_response(request: Request) -> Response:
             demo_users = list(workspace.users.filter(is_active=True))
     data = {
         "demo_mode": settings.DEMO_MODE,
+        "ai_enabled": ai.is_enabled(),
         "user": active_user,
         "workspace": workspace,
         "demo_users": demo_users,

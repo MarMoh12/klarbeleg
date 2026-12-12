@@ -774,6 +774,8 @@ export interface components {
         };
         Session: {
             demo_mode: boolean;
+            /** @description Ob PDFs und Fotos mit KI gelesen werden. */
+            ai_enabled: boolean;
             user: components["schemas"]["User"] | null;
             workspace: components["schemas"]["Workspace"] | null;
             /** @description Personen, in deren Rolle man in der Demo wechseln kann. */

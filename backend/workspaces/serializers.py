@@ -29,6 +29,7 @@ class WorkspaceSerializer(serializers.ModelSerializer):
 
 class SessionSerializer(serializers.Serializer):
     demo_mode = serializers.BooleanField()
+    ai_enabled = serializers.BooleanField(help_text="Ob PDFs und Fotos mit KI gelesen werden.")
     user = UserSerializer(allow_null=True)
     workspace = WorkspaceSerializer(allow_null=True)
     demo_users = UserSerializer(

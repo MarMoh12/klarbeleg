@@ -1,6 +1,7 @@
 """Einstellungen. Alles, was sich je Installation unterscheidet, kommt aus Umgebungsvariablen."""
 
 import os
+from decimal import Decimal
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -106,6 +107,17 @@ WHITENOISE_IMMUTABLE_FILE_TEST = r"^/assets/.+-[A-Za-z0-9_-]{8}\..+$"
 FILES_ROOT = Path(os.environ.get("FILES_ROOT", "/data/files"))
 MAX_UPLOAD_BYTES = 10_000_000
 DEMO_MAX_UPLOADS = int(os.environ.get("DEMO_MAX_UPLOADS", "25"))
+
+# Auslesen mit KI. Ohne Schlüssel bleibt die Anwendung voll benutzbar, nur ohne KI.
+OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
+OPENAI_MODEL = os.environ.get("OPENAI_MODEL", "gpt-6-luna")
+AI_ENABLED = env_bool("AI_ENABLED", True)
+AI_REASONING_EFFORT = os.environ.get("AI_REASONING_EFFORT", "")
+AI_DAILY_CALLS = int(os.environ.get("AI_DAILY_CALLS", "300"))
+AI_DAILY_BUDGET = Decimal(os.environ.get("AI_DAILY_BUDGET_USD", "3"))
+AI_PRICE_INPUT_PER_MILLION = Decimal(os.environ.get("AI_PRICE_INPUT_PER_MILLION", "0.10"))
+AI_PRICE_OUTPUT_PER_MILLION = Decimal(os.environ.get("AI_PRICE_OUTPUT_PER_MILLION", "0.50"))
+DEMO_AI_CALLS = int(os.environ.get("DEMO_AI_CALLS", "15"))
 
 COOKIE_SECURE = env_bool("COOKIE_SECURE", True)
 SESSION_COOKIE_SECURE = COOKIE_SECURE

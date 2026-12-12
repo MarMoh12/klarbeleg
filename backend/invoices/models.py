@@ -211,3 +211,20 @@ class Document(WorkspaceOwned):
     @property
     def is_generated_view(self) -> bool:
         return self.kind == DocumentKind.XML
+
+
+class AiCall(models.Model):
+    """Ein Aufruf der KI, für Tages- und Kostenlimits. Bleibt beim Löschen einer Demo erhalten."""
+
+    workspace = models.ForeignKey(
+        "workspaces.Workspace", on_delete=models.SET_NULL, null=True, related_name="+"
+    )
+    model = models.CharField(max_length=100)
+    input_tokens = models.PositiveIntegerField(default=0)
+    output_tokens = models.PositiveIntegerField(default=0)
+    cost = models.DecimalField("Kosten in USD", max_digits=10, decimal_places=6, default=Decimal(0))
+    succeeded = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    def __str__(self) -> str:
+        return f"{self.model} {self.created_at:%Y-%m-%d %H:%M}"

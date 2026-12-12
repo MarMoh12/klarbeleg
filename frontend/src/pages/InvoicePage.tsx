@@ -177,6 +177,9 @@ function ReviewForm({
     else submit.mutate()
   }
 
+  const needsCheck = (name: string) =>
+    invoice.fields.find((field) => field.name === name)?.status === 'check' && values[name] === initial[name]
+
   const bind = (name: string) => ({
     id: `feld-${name}`,
     value: values[name] ?? '',
@@ -184,7 +187,7 @@ function ReviewForm({
     onChange: (event: { target: { value: string } }) =>
       setValues((current) => ({ ...current, [name]: event.target.value })),
     'aria-invalid': Boolean(invalid[name] ?? serverErrors[name]) || undefined,
-    className: `${inputClass} tabular`,
+    className: `${inputClass} tabular ${needsCheck(name) ? 'border-2 border-check bg-check-tint/40' : ''}`,
   })
 
   const error = (name: string) => {

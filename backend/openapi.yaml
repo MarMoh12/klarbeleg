@@ -1352,6 +1352,9 @@ components:
       properties:
         demo_mode:
           type: boolean
+        ai_enabled:
+          type: boolean
+          description: Ob PDFs und Fotos mit KI gelesen werden.
         user:
           allOf:
           - $ref: '#/components/schemas/User'
@@ -1366,6 +1369,7 @@ components:
             $ref: '#/components/schemas/User'
           description: Personen, in deren Rolle man in der Demo wechseln kann.
       required:
+      - ai_enabled
       - demo_mode
       - demo_users
       - user

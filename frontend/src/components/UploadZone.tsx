@@ -12,7 +12,7 @@ const SAMPLES: [SampleKey, string, string][] = [
   ['fraud', 'Geänderte IBAN', 'ein möglicher Betrugsversuch'],
 ]
 
-export function UploadZone({ demo }: { demo: boolean }) {
+export function UploadZone({ demo, aiEnabled }: { demo: boolean; aiEnabled: boolean }) {
   const navigate = useNavigate()
   const upload = useUpload()
   const sample = useSample()
@@ -112,11 +112,18 @@ export function UploadZone({ demo }: { demo: boolean }) {
             event.target.value = ''
           }}
         />
-        {demo && (
-          <p className="text-sm font-semibold text-check">
-            Bitte laden Sie keine echten Rechnungen hoch. Alles hier ist eine Demo.
+        <div className="max-w-xl text-sm">
+          {demo && (
+            <p className="font-semibold text-check">
+              Bitte laden Sie keine echten Rechnungen hoch. Alles hier ist eine Demo.
+            </p>
+          )}
+          <p className="text-muted">
+            {aiEnabled
+              ? 'E-Rechnungen werden direkt gelesen. Andere PDFs und Fotos werden zum Auslesen an OpenAI übertragen.'
+              : 'E-Rechnungen werden direkt gelesen. Andere PDFs und Fotos ergänzen Sie von Hand.'}
           </p>
-        )}
+        </div>
       </div>
 
       {upload.error && <ErrorNotice error={upload.error} />}

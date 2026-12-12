@@ -55,6 +55,7 @@ export function App() {
                           <InvoicesPage
                             canCapture={data.user.role !== 'approver'}
                             demo={data.demo_mode}
+                            aiEnabled={data.ai_enabled}
                           />
                         }
                       />

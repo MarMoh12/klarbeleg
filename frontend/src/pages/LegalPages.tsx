@@ -59,7 +59,13 @@ export function PrivacyPage() {
         Um die Demo vor Missbrauch zu schützen, zählen wir für höchstens eine Stunde, wie viele
         Anfragen von einer IP-Adresse kommen. Außerdem führt der Server ein Zugriffsprotokoll.
       </p>
-      <h2>Keine fremden Dienste</h2>
+      <h2>Auslesen mit KI</h2>
+      <p>
+        PDFs ohne E-Rechnungsdaten und Fotos werden zum Auslesen an OpenAI übertragen, bei PDFs nur
+        der enthaltene Text. Nach eigener Angabe verwendet OpenAI Daten aus der Schnittstelle nicht
+        zum Trainieren seiner Modelle. E-Rechnungen werden ohne KI direkt gelesen.
+      </p>
+      <h2>Keine weiteren fremden Dienste</h2>
       <p>Schriften und Programmteile kommen von unserem eigenen Server.</p>
     </LegalPage>
   )

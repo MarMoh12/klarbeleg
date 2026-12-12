@@ -1,19 +1,22 @@
 """Liest eine eingegangene Rechnung aus. Reihenfolge: E-Rechnung, später KI, sonst von Hand."""
 
 import logging
+from dataclasses import dataclass, field
 from decimal import Decimal
+from io import BytesIO
 
 from django.db import transaction
 from django.utils import timezone
+from PIL import Image, ImageOps
 
 from audit.models import AuditAction, build_entry
-from invoices import fields
+from invoices import ai, fields
 from invoices.einvoice import NotAnInvoice, embedded_xml, parse
 from invoices.extraction import ExtractedInvoice, normalize_iban
 from invoices.intake import document_dir, store
 from invoices.models import Document, DocumentKind, Invoice, InvoiceLine, InvoiceStatus, Supplier
 from invoices.rendering import render_invoice
-from invoices.textlayer import extract_words
+from invoices.textlayer import extract_words, locate
 
 logger = logging.getLogger(__name__)
 
@@ -31,30 +34,77 @@ def read_invoice(invoice_id: str) -> None:
         invoice.status = InvoiceStatus.READING
         invoice.save(update_fields=["status"])
     try:
-        data, note = extract(invoice.document)
+        result = extract(invoice.document)
     except Exception:
         logger.exception("Auslesen fehlgeschlagen: %s", invoice_id)
-        data, note = (
-            None,
-            "Beim Auslesen ist ein Fehler aufgetreten. Bitte tragen Sie die Angaben von Hand ein.",
-        )
+        result = ReadResult(None, fields.Source.HUMAN, MANUAL_ERROR)
     with transaction.atomic():
         invoice = (
             Invoice.objects.select_for_update(of=("self",)).select_related("document").get(pk=invoice_id)
         )
-        if data is not None:
-            apply(invoice, data, fields.Source.EINVOICE)
+        if result.data is not None:
+            apply(invoice, result.data, result.source, uncertain=result.uncertain)
         else:
             invoice.field_sources = fields.sources_for({}, fields.Source.HUMAN)
         invoice.status = InvoiceStatus.REVIEW
         invoice.save()
         build_entry(
-            invoice=invoice, action=AuditAction.READ, actor=None, created_at=timezone.now(), note=note
+            invoice=invoice, action=AuditAction.READ, actor=None, created_at=timezone.now(), note=result.note
         ).save()
 
 
-def extract(document: Document) -> tuple[ExtractedInvoice | None, str]:
-    """Liefert die Daten und einen Satz für das Protokoll."""
+MANUAL = "Bitte tragen Sie die Angaben von Hand ein."
+MANUAL_ERROR = f"Beim Auslesen ist ein Fehler aufgetreten. {MANUAL}"
+
+
+@dataclass
+class ReadResult:
+    data: ExtractedInvoice | None
+    source: fields.Source
+    note: str
+    uncertain: set[str] = field(default_factory=set)
+
+
+def extract(document: Document) -> ReadResult:
+    """Reihenfolge: E-Rechnung exakt, sonst KI, sonst Handeingabe."""
+    einvoice, note = extract_einvoice(document)
+    if einvoice is not None:
+        return ReadResult(einvoice, fields.Source.EINVOICE, note)
+    return extract_with_ai(document)
+
+
+def extract_with_ai(document: Document) -> ReadResult:
+    original = (document_dir(document) / document.original_name).read_bytes()
+    if document.kind == DocumentKind.IMAGE:
+        with Image.open(BytesIO(original)) as image:
+            text, images = "", [ai.jpeg(ImageOps.exif_transpose(image).convert("RGB"))]
+    elif document.kind == DocumentKind.PDF:
+        text = ai.page_text(original)
+        images = [] if len(text) >= ai.MIN_TEXT_LENGTH else ai.page_images(original)
+    else:
+        return ReadResult(None, fields.Source.HUMAN, f"Keine E-Rechnung erkannt. {MANUAL}")
+    try:
+        result = ai.extract(document.workspace, text=text, images=images)
+    except ai.AiUnavailable as error:
+        return ReadResult(None, fields.Source.HUMAN, f"{error} {MANUAL}")
+    if result.data is None:
+        return ReadResult(
+            None, fields.Source.HUMAN, f"Das Dokument sieht nicht nach einer Rechnung aus. {MANUAL}"
+        )
+    if document.kind == DocumentKind.IMAGE:
+        kind = "dem Foto"
+    else:
+        kind = "dem Scan" if images else "dem PDF"
+    return ReadResult(
+        result.data,
+        fields.Source.AI,
+        f"Mit KI aus {kind} gelesen. Bitte prüfen Sie die gelb markierten Felder.",
+        uncertain=result.uncertain,
+    )
+
+
+def extract_einvoice(document: Document) -> tuple[ExtractedInvoice | None, str]:
+    """Liefert die Daten einer E-Rechnung und einen Satz für das Protokoll."""
     original = (document_dir(document) / document.original_name).read_bytes()
     if document.kind == DocumentKind.XML:
         data = parse(original)
@@ -77,7 +127,7 @@ def extract(document: Document) -> tuple[ExtractedInvoice | None, str]:
                 return parse(xml), "Aus der E-Rechnung (ZUGFeRD) gelesen, ohne KI."
             except NotAnInvoice:
                 pass
-    return None, "Keine E-Rechnung erkannt. Bitte tragen Sie die Angaben von Hand ein."
+    return None, ""
 
 
 def find_supplier(invoice: Invoice, data: ExtractedInvoice) -> Supplier:
@@ -100,7 +150,13 @@ def find_supplier(invoice: Invoice, data: ExtractedInvoice) -> Supplier:
     return supplier
 
 
-def apply(invoice: Invoice, data: ExtractedInvoice, source: fields.Source) -> None:
+def apply(
+    invoice: Invoice,
+    data: ExtractedInvoice,
+    source: fields.Source,
+    *,
+    uncertain: set[str] | None = None,
+) -> None:
     if data.supplier_name:
         invoice.supplier = find_supplier(invoice, data)
         if invoice.cost_center is None:
@@ -118,6 +174,8 @@ def apply(invoice: Invoice, data: ExtractedInvoice, source: fields.Source) -> No
     values = {name: getattr(invoice, name) for name in fields.FIELD_NAMES if name != "supplier"}
     values["supplier"] = invoice.supplier_id
     invoice.field_sources = fields.sources_for(values, source)
+    if source == fields.Source.AI:
+        mark_uncertain(invoice, uncertain or set())
     invoice.lines.all().delete()
     InvoiceLine.objects.bulk_create(
         InvoiceLine(
@@ -132,3 +190,23 @@ def apply(invoice: Invoice, data: ExtractedInvoice, source: fields.Source) -> No
         )
         for position, line in enumerate(data.lines, start=1)
     )
+
+
+def mark_uncertain(invoice: Invoice, uncertain: set[str]) -> None:
+    """KI-Werte sind sicher, wenn die KI sich sicher ist und der Wert so im Beleg steht.
+
+    Bei Fotos ohne Textebene zählt nur die Einschätzung der KI. Berechnete Werte wie eine
+    Fälligkeit aus einem Zahlungsziel stehen nicht im Beleg und sind deshalb zu prüfen.
+    """
+    document = getattr(invoice, "document", None)
+    words = document.text_layer if document is not None else None
+    for name, origin in invoice.field_sources.items():
+        if origin["status"] == fields.Certainty.MISSING:
+            continue
+        if name == "supplier":
+            value: object = invoice.supplier.name if invoice.supplier else None
+        else:
+            value = getattr(invoice, name, None)
+        found = locate(words, value) is not None if words else True
+        if name in uncertain or not found:
+            origin["status"] = fields.Certainty.CHECK

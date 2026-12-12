@@ -24,7 +24,15 @@ const FILTERS: [InvoiceFilter, string][] = [
 
 const PAGE_SIZE = 50
 
-export function InvoicesPage({ canCapture, demo }: { canCapture: boolean; demo: boolean }) {
+export function InvoicesPage({
+  canCapture,
+  demo,
+  aiEnabled,
+}: {
+  canCapture: boolean
+  demo: boolean
+  aiEnabled: boolean
+}) {
   const [params, setParams] = useSearchParams()
   const filter = FILTERS.find(([key]) => key === params.get('filter'))?.[0] ?? 'all'
   const search = params.get('suche') ?? ''
@@ -46,7 +54,7 @@ export function InvoicesPage({ canCapture, demo }: { canCapture: boolean; demo: 
   return (
     <>
       <PageTitle>Rechnungen</PageTitle>
-      {canCapture && <UploadZone demo={demo} />}
+      {canCapture && <UploadZone demo={demo} aiEnabled={aiEnabled} />}
       <div className="mb-5 grid gap-3 sm:grid-cols-[15rem_1fr]">
         <label>
           <span className="sr-only">Filter</span>

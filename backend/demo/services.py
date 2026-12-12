@@ -141,7 +141,7 @@ def create_invoices(workspace: Workspace, users: dict[str, User]) -> None:
         invoice.iban = ibans[sample.supplier].iban
         invoice.captured_by = users["accounting"]
         invoice.channel = InvoiceChannel.SEED
-        source = Source.EINVOICE if sample.supplier in EINVOICE_SUPPLIERS else Source.HUMAN
+        source = Source.EINVOICE if sample.supplier in EINVOICE_SUPPLIERS else Source.AI
         invoice.field_sources = sources_for({name: True for name in FIELD_NAMES}, source)
         sample_lines = build_lines(invoice, sample)
         set_amounts(invoice, sample_lines, sample.tax_rate)
