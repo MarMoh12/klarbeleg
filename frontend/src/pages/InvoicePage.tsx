@@ -7,6 +7,7 @@ import {
   type FieldInfo,
   type InvoiceChanges,
   type InvoiceDetail,
+  useAccounts,
   useCostCenters,
   useInvoice,
   useRejectInvoice,
@@ -50,7 +51,10 @@ const DATES = new Set(['invoice_date', 'service_date', 'due_date', 'discount_unt
 type Values = Record<string, string>
 
 function initialValues(invoice: InvoiceDetail): Values {
-  const values: Values = { cost_center: String(invoice.cost_center ?? '') }
+  const values: Values = {
+    cost_center: String(invoice.cost_center ?? ''),
+    account: String(invoice.account ?? ''),
+  }
   for (const field of invoice.fields) {
     let raw = (invoice as unknown as Record<string, string | null>)[field.name] ?? ''
     if (field.name === 'iban') raw = String(raw).replace(/(.{4})/g, '$1 ').trim()
@@ -143,6 +147,7 @@ function ReviewForm({
   const submit = useSubmitInvoice(invoice.id)
   const suppliers = useSuppliers()
   const costCenters = useCostCenters()
+  const accounts = useAccounts()
   const initial = useMemo(() => initialValues(invoice), [invoice])
   const [values, setValues] = useState(initial)
   const [invalid, setInvalid] = useState<Record<string, string>>({})
@@ -162,7 +167,7 @@ function ReviewForm({
         if (amount === undefined) problems[key] = 'Bitte als Betrag eingeben, zum Beispiel 1.234,56.'
         else body[key] = amount
       } else {
-        body[key] = value === '' && (DATES.has(key) || key === 'supplier' || key === 'cost_center') ? null : value
+        body[key] = value === '' && (DATES.has(key) || key === 'supplier' || key === 'cost_center' || key === 'account') ? null : value
       }
     }
     setInvalid(problems)
@@ -235,7 +240,20 @@ function ReviewForm({
             {error(field.name)}
           </div>
         ))}
-        <div className="sm:col-span-2">
+        <div>
+          <label htmlFor="feld-account" className="mb-1 block font-semibold">
+            Konto
+          </label>
+          <select {...bind('account')} onFocus={() => onFocusField(null)}>
+            <option value="">Bitte wählen</option>
+            {accounts.data?.map((account) => (
+              <option key={account.id} value={account.id}>
+                {account.number} {account.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
           <label htmlFor="feld-cost_center" className="mb-1 block font-semibold">
             Kostenstelle
           </label>
@@ -318,6 +336,10 @@ function ReadOnlyFields({
         )
       })}
       <div className="flex items-baseline justify-between gap-4 border-b border-line py-2.5">
+        <dt className="text-muted">Konto</dt>
+        <dd className="text-right font-semibold">{invoice.account_label || 'fehlt'}</dd>
+      </div>
+      <div className="flex items-baseline justify-between gap-4 border-b border-line py-2.5">
         <dt className="text-muted">Kostenstelle</dt>
         <dd className="text-right font-semibold">{invoice.cost_center_label || 'keine'}</dd>
       </div>
@@ -374,6 +396,7 @@ function History({ invoice }: { invoice: InvoiceDetail }) {
 const LABELS: Record<string, string> = {
   supplier: 'Lieferant',
   cost_center: 'Kostenstelle',
+  account: 'Konto',
   number: 'Rechnungsnummer',
   invoice_date: 'Rechnungsdatum',
   service_date: 'Leistungsdatum',

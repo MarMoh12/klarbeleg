@@ -9,6 +9,7 @@ urlpatterns = [
     path("api/", include("demo.urls")),
     path("api/", include("approvals.urls")),
     path("api/", include("mails.urls")),
+    path("api/", include("exports.urls")),
     re_path(r"^api/", not_found),
     re_path(r"^(?!assets/|static/).*$", single_page_app),
 ]

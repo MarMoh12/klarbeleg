@@ -39,6 +39,7 @@ class Supplier(WorkspaceOwned):
     postal_code = models.CharField("PLZ", max_length=10, blank=True)
     city = models.CharField("Ort", max_length=100, blank=True)
     vat_id = models.CharField("USt-IdNr.", max_length=20, blank=True)
+    creditor_number = models.CharField("Kreditorennummer", max_length=9, blank=True)
 
     class Meta:
         ordering = ["name"]
@@ -66,6 +67,22 @@ class CostCenter(WorkspaceOwned):
         ordering = ["number"]
         constraints = [
             models.UniqueConstraint(fields=["workspace", "number"], name="cost_center_unique_in_workspace")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.number} {self.name}"
+
+
+class Account(WorkspaceOwned):
+    """Sachkonto für die Buchung, etwa 4930 Bürobedarf."""
+
+    number = models.CharField("Kontonummer", max_length=9)
+    name = models.CharField("Bezeichnung", max_length=100)
+
+    class Meta:
+        ordering = ["number"]
+        constraints = [
+            models.UniqueConstraint(fields=["workspace", "number"], name="account_unique_in_workspace")
         ]
 
     def __str__(self) -> str:
@@ -100,6 +117,9 @@ class Invoice(WorkspaceOwned):
     )
     cost_center = models.ForeignKey(
         CostCenter, on_delete=models.RESTRICT, null=True, blank=True, related_name="invoices"
+    )
+    account = models.ForeignKey(
+        Account, on_delete=models.RESTRICT, null=True, blank=True, related_name="invoices"
     )
     captured_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.RESTRICT, related_name="captured_invoices"
@@ -140,18 +160,18 @@ class Invoice(WorkspaceOwned):
     def discount_amount(self) -> Decimal | None:
         return rules.discount_amount(self.gross_amount, self.discount_percent)
 
-    def suggested_cost_center(self) -> "CostCenter | None":
-        """Kostenstelle der letzten Rechnung desselben Lieferanten."""
+    def previous_from_supplier(self, field: str) -> Any:
+        """Wert der letzten Rechnung desselben Lieferanten, als Vorschlag für die Kontierung."""
         if self.supplier_id is None:
             return None
         previous = (
-            Invoice.objects.filter(supplier_id=self.supplier_id, cost_center__isnull=False)
+            Invoice.objects.filter(supplier_id=self.supplier_id, **{f"{field}__isnull": False})
             .exclude(pk=self.pk)
             .order_by("-received_at")
-            .select_related("cost_center")
+            .select_related(field)
             .first()
         )
-        return previous.cost_center if previous else None
+        return getattr(previous, field) if previous else None
 
 
 class InvoiceLine(WorkspaceOwned):

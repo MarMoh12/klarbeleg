@@ -19,9 +19,10 @@ from rest_framework.views import APIView
 from approvals.serializers import DecisionSerializer
 from invoices.editing import NotAllowed, reject_invoice, submit_invoice, update_invoice
 from invoices.intake import UploadRejected, ensure_original, receive, render_page
-from invoices.models import CLOSED, CostCenter, Invoice, InvoiceChannel, InvoiceStatus, Supplier
+from invoices.models import CLOSED, Account, CostCenter, Invoice, InvoiceChannel, InvoiceStatus, Supplier
 from invoices.overview import build_overview
 from invoices.serializers import (
+    AccountSerializer,
     CostCenterSerializer,
     InvoiceDetailSerializer,
     InvoiceListSerializer,
@@ -73,7 +74,7 @@ class InvoiceViewSet(
     mixins.UpdateModelMixin,
     viewsets.GenericViewSet,
 ):
-    queryset = Invoice.objects.select_related("supplier", "cost_center", "captured_by", "document")
+    queryset = Invoice.objects.select_related("supplier", "cost_center", "account", "captured_by", "document")
     permission_classes = [CanCapture]
     http_method_names = ["get", "post", "patch", "head", "options"]
 
@@ -261,6 +262,12 @@ class SupplierViewSet(WorkspaceScoped, mixins.ListModelMixin, viewsets.GenericVi
         .order_by("name")
     )
     serializer_class = SupplierSerializer
+    pagination_class = None
+
+
+class AccountViewSet(WorkspaceScoped, mixins.ListModelMixin, viewsets.GenericViewSet):
+    queryset = Account.objects.all()
+    serializer_class = AccountSerializer
     pagination_class = None
 
 

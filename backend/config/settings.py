@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     "demo",
     "approvals",
     "mails",
+    "exports",
 ]
 
 MIDDLEWARE = [

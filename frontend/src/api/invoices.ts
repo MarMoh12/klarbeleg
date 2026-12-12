@@ -26,6 +26,14 @@ export function useCostCenters() {
   })
 }
 
+export function useAccounts() {
+  return useQuery({
+    queryKey: ['accounts'],
+    queryFn: () => unwrap(api.GET('/api/accounts/')),
+    staleTime: 10 * 60_000,
+  })
+}
+
 /** Nach einer Änderung zeigt die Detailansicht sofort den neuen Stand, Listen laden neu. */
 function useInvoiceMutation<T>(mutationFn: (input: T) => Promise<InvoiceDetail>) {
   const client = useQueryClient()

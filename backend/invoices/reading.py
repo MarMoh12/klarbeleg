@@ -160,7 +160,9 @@ def apply(
     if data.supplier_name:
         invoice.supplier = find_supplier(invoice, data)
         if invoice.cost_center is None:
-            invoice.cost_center = invoice.suggested_cost_center()
+            invoice.cost_center = invoice.previous_from_supplier("cost_center")
+        if invoice.account is None:
+            invoice.account = invoice.previous_from_supplier("account")
     invoice.number = data.number[:100]
     invoice.invoice_date = data.invoice_date
     invoice.service_date = data.service_date

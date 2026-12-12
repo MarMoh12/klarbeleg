@@ -51,6 +51,16 @@ class CanCapture(IsWorkspaceMember):
         }
 
 
+class CanExport(IsWorkspaceMember):
+    message = "Exportieren darf die Buchhaltung."
+
+    def has_permission(self, request: Request, view: Any) -> bool:
+        return super().has_permission(request, view) and current_user(request).role in {
+            Role.ACCOUNTING,
+            Role.ADMIN,
+        }
+
+
 def current_user(request: Request) -> User:
     return cast(User, request.user)
 

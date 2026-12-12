@@ -3,6 +3,22 @@ info:
   title: Klarbeleg API
   version: 1.0.0
 paths:
+  /api/accounts/:
+    get:
+      operationId: accounts_list
+      description: 'Für alle Ansichten mit fachlichen Daten: liest und schreibt nur
+        im eigenen Bereich.'
+      tags:
+      - accounts
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Account'
+          description: ''
   /api/approval-rules/:
     get:
       operationId: approval_rules_list
@@ -192,6 +208,34 @@ paths:
                 items:
                   $ref: '#/components/schemas/InvoiceList'
           description: ''
+  /api/company/:
+    get:
+      operationId: company_retrieve
+      tags:
+      - company
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompanySettings'
+          description: ''
+    patch:
+      operationId: company_partial_update
+      tags:
+      - company
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCompanySettingsRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompanySettings'
+          description: ''
   /api/cost-centers/:
     get:
       operationId: cost_centers_list
@@ -288,6 +332,98 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Session'
+          description: ''
+  /api/exports/:
+    get:
+      operationId: exports_list
+      description: 'Für alle Ansichten mit fachlichen Daten: liest und schreibt nur
+        im eigenen Bereich.'
+      tags:
+      - exports
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Export'
+          description: ''
+    post:
+      operationId: exports_create
+      description: 'Für alle Ansichten mit fachlichen Daten: liest und schreibt nur
+        im eigenen Bereich.'
+      tags:
+      - exports
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateExportRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Export'
+          description: ''
+  /api/exports/{id}/download/:
+    get:
+      operationId: exports_download_retrieve
+      description: 'Für alle Ansichten mit fachlichen Daten: liest und schreibt nur
+        im eigenen Bereich.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der export identifiziert.
+        required: true
+      tags:
+      - exports
+      responses:
+        '200':
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/exports/{id}/repeat/:
+    post:
+      operationId: exports_repeat_create
+      description: Dieselben Rechnungen noch einmal exportieren, sichtbar als Wiederholung
+        gekennzeichnet.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der export identifiziert.
+        required: true
+      tags:
+      - exports
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Export'
+          description: ''
+  /api/exports/ready/:
+    get:
+      operationId: exports_ready_retrieve
+      description: Was beim nächsten Export dabei wäre und was für das DATEV-Format
+        noch fehlt.
+      tags:
+      - exports
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ready'
           description: ''
   /api/invoices/:
     get:
@@ -713,6 +849,24 @@ paths:
           description: ''
 components:
   schemas:
+    Account:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+          title: Kontonummer
+        name:
+          type: string
+          readOnly: true
+          title: Bezeichnung
+      required:
+      - id
+      - name
+      - number
     ActionEnum:
       enum:
       - received
@@ -946,6 +1100,49 @@ components:
       - width
       - x
       - y
+    CompanySettings:
+      type: object
+      description: Einstellungen des Unternehmens, die die Administration pflegt.
+      properties:
+        name:
+          type: string
+          title: Firmenname
+          maxLength: 200
+        datev_consultant:
+          type: integer
+          maximum: 9999999
+          minimum: 1001
+          nullable: true
+        datev_client:
+          type: integer
+          maximum: 99999
+          minimum: 1
+          nullable: true
+        datev_account_length:
+          type: integer
+          maximum: 8
+          minimum: 4
+        datev_chart:
+          $ref: '#/components/schemas/DatevChartEnum'
+        datev_tax_key_19:
+          type: string
+          pattern: ^\d{1,4}$
+        datev_tax_key_7:
+          type: string
+          pattern: ^\d{1,4}$
+        fiscal_year_start_month:
+          type: integer
+          maximum: 12
+          minimum: 1
+      required:
+      - datev_account_length
+      - datev_chart
+      - datev_client
+      - datev_consultant
+      - datev_tax_key_19
+      - datev_tax_key_7
+      - fiscal_year_start_month
+      - name
     CostCenter:
       type: object
       properties:
@@ -964,6 +1161,21 @@ components:
       - id
       - name
       - number
+    CreateExportRequest:
+      type: object
+      properties:
+        format:
+          $ref: '#/components/schemas/FormatEnum'
+      required:
+      - format
+    DatevChartEnum:
+      enum:
+      - '03'
+      - '04'
+      type: string
+      description: |-
+        * `03` - SKR03
+        * `04` - SKR04
     DecisionEnum:
       enum:
       - approve
@@ -1067,6 +1279,55 @@ components:
           default: ''
       required:
       - email
+    Export:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        number:
+          type: integer
+          readOnly: true
+          title: Nummer
+        format:
+          allOf:
+          - $ref: '#/components/schemas/FormatEnum'
+          readOnly: true
+        format_label:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_by_name:
+          type: string
+          readOnly: true
+        invoice_count:
+          type: integer
+          readOnly: true
+        total:
+          type: number
+          format: double
+          readOnly: true
+        repeat_of_number:
+          type: integer
+          readOnly: true
+          nullable: true
+        filename:
+          type: string
+          readOnly: true
+      required:
+      - created_at
+      - created_by_name
+      - filename
+      - format
+      - format_label
+      - id
+      - invoice_count
+      - number
+      - repeat_of_number
+      - total
     FieldInfo:
       type: object
       properties:
@@ -1145,6 +1406,14 @@ components:
       - level
       - related
       - title
+    FormatEnum:
+      enum:
+      - csv
+      - datev
+      type: string
+      description: |-
+        * `csv` - CSV mit Belegen
+        * `datev` - DATEV-Format (Beta)
     InvoiceDetail:
       type: object
       properties:
@@ -1228,6 +1497,13 @@ components:
           type: integer
           readOnly: true
           nullable: true
+        account:
+          type: integer
+          readOnly: true
+          nullable: true
+        account_label:
+          type: string
+          readOnly: true
         service_date:
           type: string
           format: date
@@ -1291,6 +1567,8 @@ components:
           type: boolean
           readOnly: true
       required:
+      - account
+      - account_label
       - approval_steps
       - audit_entries
       - can_decide
@@ -1811,6 +2089,43 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/UploadResult'
+    PatchedCompanySettingsRequest:
+      type: object
+      description: Einstellungen des Unternehmens, die die Administration pflegt.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Firmenname
+          maxLength: 200
+        datev_consultant:
+          type: integer
+          maximum: 9999999
+          minimum: 1001
+          nullable: true
+        datev_client:
+          type: integer
+          maximum: 99999
+          minimum: 1
+          nullable: true
+        datev_account_length:
+          type: integer
+          maximum: 8
+          minimum: 4
+        datev_chart:
+          $ref: '#/components/schemas/DatevChartEnum'
+        datev_tax_key_19:
+          type: string
+          minLength: 1
+          pattern: ^\d{1,4}$
+        datev_tax_key_7:
+          type: string
+          minLength: 1
+          pattern: ^\d{1,4}$
+        fiscal_year_start_month:
+          type: integer
+          maximum: 12
+          minimum: 1
     PatchedInvoiceUpdateRequest:
       type: object
       properties:
@@ -1819,6 +2134,9 @@ components:
           format: uuid
           nullable: true
         cost_center:
+          type: integer
+          nullable: true
+        account:
           type: integer
           nullable: true
         number:
@@ -1907,6 +2225,45 @@ components:
           writeOnly: true
           minLength: 1
           description: Startpasswort, nur beim Anlegen im Kundenbetrieb.
+    Problem:
+      type: object
+      properties:
+        invoice:
+          type: string
+          format: uuid
+        number:
+          type: string
+        missing:
+          type: array
+          items:
+            type: string
+      required:
+      - invoice
+      - missing
+      - number
+    Ready:
+      type: object
+      properties:
+        count:
+          type: integer
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        datev_ready:
+          type: boolean
+        datev_settings_missing:
+          type: boolean
+        problems:
+          type: array
+          items:
+            $ref: '#/components/schemas/Problem'
+      required:
+      - count
+      - datev_ready
+      - datev_settings_missing
+      - problems
+      - total
     RejectRequest:
       type: object
       properties:

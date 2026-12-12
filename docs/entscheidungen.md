@@ -100,3 +100,11 @@ Die USt-IdNr. wird formal nur auf Länge und Prüfziffer geprüft. Nummern mit f
 - Der Betreff ist fest, nur mit dem Betrag. Lieferant und Rechnungsnummer stammen aus hochgeladenen Dateien und stehen deshalb nur im Text, nie im Betreff oder als Link.
 - Der Versand läuft im Hintergrund. Schlägt er fehl, steht das im Postausgang.
 - Lokal fängt Mailpit alle Mails ab: http://localhost:8036.
+
+## Export
+
+- Exportiert werden alle freigegebenen Rechnungen als ZIP: Buchungsliste und Originalbelege. Danach sind die Rechnungen gesperrt. „Erneut exportieren“ erzeugt einen neuen Export mit denselben Rechnungen, sichtbar als Wiederholung gekennzeichnet, auch im Protokoll und in der LIESMICH-Datei.
+- CSV für Tabellenprogramme: Semikolon, UTF-8 mit Kennung, Beträge mit Komma ohne Tausenderpunkt. Zellen, die mit `=`, `+`, `-` oder `@` beginnen, bekommen ein Hochkomma, damit Excel nichts ausführt.
+- DATEV-Format: Buchungsstapel EXTF Version 700, Formatversion 13, nach der Formatbeschreibung im DATEV Developer Portal (Header mit 31 Feldern, 125 Spalten, Windows-1252). Je Wirtschaftsjahr eine Datei. Gebucht wird der Bruttobetrag im Soll auf das Aufwandskonto gegen den Kreditor, die Vorsteuer über den BU-Schlüssel. Nicht festgeschrieben.
+- Nicht geprüft: die BU-Schlüssel. DATEV veröffentlicht die Tabelle nur als Excel-Datei, die nicht geladen wurde. Voreingestellt sind die verbreiteten Schlüssel 9 (19 %) und 8 (7 %), einstellbar unter Einstellungen. Deshalb und bis ein Steuerberater einen echten Import bestätigt hat, heißt der Export „DATEV-Format (Beta)“.
+- Konten: Die Beispieldaten nutzen Konten aus dem SKR03. Den Kontierungsvorschlag liefert die letzte Rechnung desselben Lieferanten.

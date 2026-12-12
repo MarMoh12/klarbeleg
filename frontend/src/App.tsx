@@ -9,6 +9,7 @@ import { ApprovalsPage } from './pages/ApprovalsPage'
 import { InvoicePage } from './pages/InvoicePage'
 import { InvoicesPage } from './pages/InvoicesPage'
 import { LandingPage } from './pages/LandingPage'
+import { ExportPage } from './pages/ExportPage'
 import { ImprintPage, PrivacyPage } from './pages/LegalPages'
 import { LoginPage } from './pages/LoginPage'
 import { OutboxPage } from './pages/OutboxPage'
@@ -23,6 +24,7 @@ const APP_PATHS = [
   '/rechnungen/:id',
   '/freigaben',
   '/postausgang',
+  '/export',
   '/lieferanten',
   '/benutzer',
   '/einstellungen',
@@ -86,6 +88,7 @@ export function App() {
                       {data.user.role === 'admin' && (
                         <Route path="/einstellungen" element={<SettingsPage />} />
                       )}
+                      {data.user.role !== 'approver' && <Route path="/export" element={<ExportPage />} />}
                       {data.user.role === 'admin' && (
                         <Route
                           path="/benutzer"

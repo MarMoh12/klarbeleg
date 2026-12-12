@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/accounts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Für alle Ansichten mit fachlichen Daten: liest und schreibt nur im eigenen Bereich. */
+        get: operations["accounts_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/approval-rules/": {
         parameters: {
             query?: never;
@@ -112,6 +129,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/company/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["company_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["company_partial_update"];
+        trace?: never;
+    };
     "/api/cost-centers/": {
         parameters: {
             query?: never;
@@ -208,6 +241,75 @@ export interface paths {
         put?: never;
         /** @description Zeigt die Demo aus Sicht einer anderen Person desselben Unternehmens. */
         post: operations["demo_switch_user_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exports/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Für alle Ansichten mit fachlichen Daten: liest und schreibt nur im eigenen Bereich. */
+        get: operations["exports_list"];
+        put?: never;
+        /** @description Für alle Ansichten mit fachlichen Daten: liest und schreibt nur im eigenen Bereich. */
+        post: operations["exports_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exports/{id}/download/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Für alle Ansichten mit fachlichen Daten: liest und schreibt nur im eigenen Bereich. */
+        get: operations["exports_download_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exports/{id}/repeat/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Dieselben Rechnungen noch einmal exportieren, sichtbar als Wiederholung gekennzeichnet. */
+        post: operations["exports_repeat_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exports/ready/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Was beim nächsten Export dabei wäre und was für das DATEV-Format noch fehlt. */
+        get: operations["exports_ready_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -505,6 +607,13 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Account: {
+            readonly id: number;
+            /** Kontonummer */
+            readonly number: string;
+            /** Bezeichnung */
+            readonly name: string;
+        };
         /**
          * @description * `received` - Rechnung eingegangen
          *     * `read` - Daten ausgelesen
@@ -606,6 +715,18 @@ export interface components {
             /** Format: double */
             height: number;
         };
+        /** @description Einstellungen des Unternehmens, die die Administration pflegt. */
+        CompanySettings: {
+            /** Firmenname */
+            name: string;
+            datev_consultant: number | null;
+            datev_client: number | null;
+            datev_account_length: number;
+            datev_chart: components["schemas"]["DatevChartEnum"];
+            datev_tax_key_19: string;
+            datev_tax_key_7: string;
+            fiscal_year_start_month: number;
+        };
         CostCenter: {
             readonly id: number;
             /** Nummer */
@@ -613,6 +734,15 @@ export interface components {
             /** Bezeichnung */
             readonly name: string;
         };
+        CreateExportRequest: {
+            format: components["schemas"]["FormatEnum"];
+        };
+        /**
+         * @description * `03` - SKR03
+         *     * `04` - SKR04
+         * @enum {string}
+         */
+        DatevChartEnum: "03" | "04";
         /**
          * @description * `approve` - approve
          *     * `reject` - reject
@@ -653,6 +783,21 @@ export interface components {
             /** @default  */
             turnstile_token: string;
         };
+        Export: {
+            readonly id: number;
+            /** Nummer */
+            readonly number: number;
+            readonly format: components["schemas"]["FormatEnum"];
+            readonly format_label: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly created_by_name: string;
+            readonly invoice_count: number;
+            /** Format: double */
+            readonly total: number;
+            readonly repeat_of_number: number | null;
+            readonly filename: string;
+        };
         FieldInfo: {
             name: components["schemas"]["NameEnum"];
             label: string;
@@ -683,6 +828,12 @@ export interface components {
             /** Format: uuid */
             related: string | null;
         };
+        /**
+         * @description * `csv` - CSV mit Belegen
+         *     * `datev` - DATEV-Format (Beta)
+         * @enum {string}
+         */
+        FormatEnum: "csv" | "datev";
         InvoiceDetail: {
             /** Format: uuid */
             readonly id: string;
@@ -730,6 +881,8 @@ export interface components {
             /** Format: uuid */
             readonly supplier: string | null;
             readonly cost_center: number | null;
+            readonly account: number | null;
+            readonly account_label: string;
             /**
              * Leistungsdatum
              * Format: date
@@ -1010,10 +1163,23 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["UploadResult"][];
         };
+        /** @description Einstellungen des Unternehmens, die die Administration pflegt. */
+        PatchedCompanySettingsRequest: {
+            /** Firmenname */
+            name?: string;
+            datev_consultant?: number | null;
+            datev_client?: number | null;
+            datev_account_length?: number;
+            datev_chart?: components["schemas"]["DatevChartEnum"];
+            datev_tax_key_19?: string;
+            datev_tax_key_7?: string;
+            fiscal_year_start_month?: number;
+        };
         PatchedInvoiceUpdateRequest: {
             /** Format: uuid */
             supplier?: string | null;
             cost_center?: number | null;
+            account?: number | null;
             /** Rechnungsnummer */
             number?: string;
             /**
@@ -1075,6 +1241,20 @@ export interface components {
             is_active?: boolean;
             /** @description Startpasswort, nur beim Anlegen im Kundenbetrieb. */
             password?: string;
+        };
+        Problem: {
+            /** Format: uuid */
+            invoice: string;
+            number: string;
+            missing: string[];
+        };
+        Ready: {
+            count: number;
+            /** Format: decimal */
+            total: string;
+            datev_ready: boolean;
+            datev_settings_missing: boolean;
+            problems: components["schemas"]["Problem"][];
         };
         RejectRequest: {
             reason: string;
@@ -1189,6 +1369,25 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    accounts_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"][];
+                };
+            };
+        };
+    };
     approval_rules_list: {
         parameters: {
             query?: never;
@@ -1365,6 +1564,48 @@ export interface operations {
             };
         };
     };
+    company_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanySettings"];
+                };
+            };
+        };
+    };
+    company_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedCompanySettingsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanySettings"];
+                };
+            };
+        };
+    };
     cost_centers_list: {
         parameters: {
             query?: never;
@@ -1486,6 +1727,111 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Session"];
+                };
+            };
+        };
+    };
+    exports_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Export"][];
+                };
+            };
+        };
+    };
+    exports_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateExportRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Export"];
+                };
+            };
+        };
+    };
+    exports_download_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Ein eindeutiger Ganzzahl-Wert, der export identifiziert. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+        };
+    };
+    exports_repeat_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Ein eindeutiger Ganzzahl-Wert, der export identifiziert. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Export"];
+                };
+            };
+        };
+    };
+    exports_ready_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ready"];
                 };
             };
         };

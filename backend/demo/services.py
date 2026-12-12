@@ -14,9 +14,11 @@ from audit.models import AuditAction, AuditEntry, build_entry
 from demo import sample_data
 from demo.documents import EINVOICE_SUPPLIERS
 from demo.sample_data import Sample
+from exports.models import Export, ExportFormat
 from invoices import rules
 from invoices.fields import FIELD_NAMES, Source, sources_for
 from invoices.models import (
+    Account,
     CostCenter,
     Document,
     DocumentKind,
@@ -57,6 +59,8 @@ def start_demo(user_key: str = sample_data.DEFAULT_USER) -> User:
         raise DemoFullError
     workspace = Workspace.objects.create(
         name=sample_data.COMPANY_NAME,
+        datev_consultant=sample_data.DATEV_CONSULTANT,
+        datev_client=sample_data.DATEV_CLIENT,
         is_demo=True,
         expires_at=timezone.now() + timedelta(hours=settings.DEMO_LIFETIME_HOURS),
     )
@@ -113,6 +117,11 @@ def create_invoices(workspace: Workspace, users: dict[str, User]) -> None:
         for number, name in sample_data.COST_CENTERS
     }
     CostCenter.objects.bulk_create(cost_centers.values())
+    accounts = {
+        number: Account(workspace=workspace, number=number, name=name)
+        for number, name in sample_data.ACCOUNTS
+    }
+    Account.objects.bulk_create(accounts.values())
 
     suppliers: dict[str, Supplier] = {}
     supplier_cost_centers: dict[str, CostCenter] = {}
@@ -128,6 +137,7 @@ def create_invoices(workspace: Workspace, users: dict[str, User]) -> None:
             city=city,
             vat_id=demo_vat_id(index),
         )
+        suppliers[key].creditor_number = str(70000 + index)
         supplier_cost_centers[key] = cost_centers[cost_center]
         ibans[key] = SupplierIban(workspace=workspace, supplier=suppliers[key], iban=demo_iban(index * 1117))
     Supplier.objects.bulk_create(suppliers.values())
@@ -141,6 +151,7 @@ def create_invoices(workspace: Workspace, users: dict[str, User]) -> None:
         invoice = build_invoice(workspace, sample, received_at)
         invoice.supplier = suppliers[sample.supplier]
         invoice.cost_center = supplier_cost_centers[sample.supplier]
+        invoice.account = accounts[sample_data.SUPPLIER_ACCOUNTS[sample.supplier]]
         invoice.iban = ibans[sample.supplier].iban
         invoice.captured_by = users["accounting"]
         invoice.channel = InvoiceChannel.SEED
@@ -156,6 +167,22 @@ def create_invoices(workspace: Workspace, users: dict[str, User]) -> None:
     AuditEntry.objects.bulk_create(entries)
     Document.objects.bulk_create(build_document(invoice) for invoice in invoices)
     create_approvals(workspace, users, invoices)
+    create_past_export(workspace, users["accounting"], invoices)
+
+
+def create_past_export(workspace: Workspace, user: User, invoices: list[Invoice]) -> None:
+    """Die bereits exportierten Beispielrechnungen stammen aus einem früheren Export."""
+    exported = [invoice for invoice in invoices if invoice.status == InvoiceStatus.EXPORTED]
+    created = max(invoice.received_at for invoice in exported) + timedelta(days=3)
+    export = Export.objects.create(
+        workspace=workspace,
+        number=1,
+        format=ExportFormat.DATEV,
+        created_by=user,
+        created_at=min(created, timezone.now()),
+        filename=f"Export_001_{timezone.localdate(created):%Y-%m-%d}.zip",
+    )
+    export.invoices.set(exported)
 
 
 def rule_approvers(amount: Decimal) -> list[str]:

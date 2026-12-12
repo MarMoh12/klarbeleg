@@ -11,7 +11,7 @@ from invoices.checks import Level, run_checks
 from invoices.editing import EDITABLE
 from invoices.extraction import normalize_iban
 from invoices.intake import words_for
-from invoices.models import CostCenter, Document, Invoice, InvoiceLine, Supplier
+from invoices.models import Account, CostCenter, Document, Invoice, InvoiceLine, Supplier
 from invoices.textlayer import locate
 from workspaces.models import Role
 
@@ -139,6 +139,7 @@ class InvoiceDetailSerializer(InvoiceListSerializer):
     document = DocumentSerializer(read_only=True, allow_null=True, default=None)
     fields = serializers.SerializerMethodField(method_name="describe_fields")  # type: ignore[assignment]
     can_edit = serializers.SerializerMethodField()
+    account_label = serializers.SerializerMethodField()
     findings = serializers.SerializerMethodField()
     approval_steps = serializers.SerializerMethodField()
     can_decide = serializers.SerializerMethodField()
@@ -148,6 +149,8 @@ class InvoiceDetailSerializer(InvoiceListSerializer):
             *InvoiceListSerializer.Meta.fields,
             "supplier",
             "cost_center",
+            "account",
+            "account_label",
             "service_date",
             "net_amount",
             "tax_amount",
@@ -189,6 +192,9 @@ class InvoiceDetailSerializer(InvoiceListSerializer):
             step.approver_id == user.pk and step.status == "pending" for step in invoice.approval_steps.all()
         )
 
+    def get_account_label(self, invoice: Invoice) -> str:
+        return str(invoice.account) if invoice.account else ""
+
     def get_can_edit(self, invoice: Invoice) -> bool:
         user = self.context["request"].user
         return invoice.status in EDITABLE and user.role in {Role.ACCOUNTING, Role.ADMIN}
@@ -228,12 +234,14 @@ class WorkspaceRelatedField(serializers.PrimaryKeyRelatedField):
 class InvoiceUpdateSerializer(serializers.ModelSerializer):
     supplier = WorkspaceRelatedField(queryset=Supplier.objects.all(), allow_null=True)
     cost_center = WorkspaceRelatedField(queryset=CostCenter.objects.all(), allow_null=True)
+    account = WorkspaceRelatedField(queryset=Account.objects.all(), allow_null=True)
 
     class Meta:
         model = Invoice
         fields = [
             "supplier",
             "cost_center",
+            "account",
             "number",
             "invoice_date",
             "service_date",
@@ -291,6 +299,13 @@ class SupplierSerializer(serializers.ModelSerializer):
             "invoice_count",
             "open_total",
         ]
+        read_only_fields = fields
+
+
+class AccountSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Account
+        fields = ["id", "number", "name"]
         read_only_fields = fields
 
 

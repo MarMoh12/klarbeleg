@@ -13,7 +13,7 @@ from mails.views import ConfirmCodeView, RequestCodeView
 from tests.conftest import client_for, colleague
 from workspaces.access import WorkspaceScoped
 from workspaces.models import Role
-from workspaces.views import LoginView, LogoutView, SessionView
+from workspaces.views import CompanySettingsView, LoginView, LogoutView, SessionView
 
 # Ansichten, die den Arbeitsbereich selbst bestimmen. Jede ist hier bewusst eingetragen.
 REVIEWED_VIEWS = {
@@ -31,6 +31,7 @@ REVIEWED_VIEWS = {
     MyApprovalsView,
     RequestCodeView,
     ConfirmCodeView,
+    CompanySettingsView,
 }
 
 

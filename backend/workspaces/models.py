@@ -21,6 +21,14 @@ class Workspace(models.Model):
     is_demo = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     expires_at = models.DateTimeField(null=True, blank=True)
+    # Für den Export im DATEV-Format
+    datev_consultant = models.PositiveIntegerField("Beraternummer", null=True, blank=True)
+    datev_client = models.PositiveIntegerField("Mandantennummer", null=True, blank=True)
+    datev_account_length = models.PositiveSmallIntegerField("Sachkontenlänge", default=4)
+    datev_chart = models.CharField("Kontenrahmen", max_length=2, default="03")
+    datev_tax_key_19 = models.CharField("BU-Schlüssel 19 % Vorsteuer", max_length=4, default="9")
+    datev_tax_key_7 = models.CharField("BU-Schlüssel 7 % Vorsteuer", max_length=4, default="8")
+    fiscal_year_start_month = models.PositiveSmallIntegerField("Beginn des Wirtschaftsjahres", default=1)
     demo_email = models.EmailField(
         blank=True, help_text="Bestätigte Adresse des Demo-Besuchers, an die alle Mails gehen"
     )

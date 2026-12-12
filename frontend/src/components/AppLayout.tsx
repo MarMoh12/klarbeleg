@@ -2,6 +2,7 @@ import {
   Building2,
   CircleCheckBig,
   Ellipsis,
+  FileOutput,
   FileText,
   Gauge,
   LogOut,
@@ -27,6 +28,7 @@ export function navigation(session: Session): Item[] {
     ['/rechnungen', 'Rechnungen', FileText],
   ]
   if (role === 'approver' || role === 'admin') items.push(['/freigaben', 'Freigaben', CircleCheckBig])
+  if (role === 'accounting' || role === 'admin') items.push(['/export', 'Export', FileOutput])
   if (session.workspace?.is_demo) items.push(['/postausgang', 'Postausgang', Mail])
   items.push(['/lieferanten', 'Lieferanten', Building2])
   if (role === 'admin') {

@@ -27,6 +27,31 @@ class WorkspaceSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class CompanySettingsSerializer(serializers.ModelSerializer):
+    """Einstellungen des Unternehmens, die die Administration pflegt."""
+
+    datev_consultant = serializers.IntegerField(min_value=1001, max_value=9999999, allow_null=True)
+    datev_client = serializers.IntegerField(min_value=1, max_value=99999, allow_null=True)
+    datev_account_length = serializers.IntegerField(min_value=4, max_value=8)
+    datev_chart = serializers.ChoiceField(choices=[("03", "SKR03"), ("04", "SKR04")])
+    datev_tax_key_19 = serializers.RegexField(r"^\d{1,4}$")
+    datev_tax_key_7 = serializers.RegexField(r"^\d{1,4}$")
+    fiscal_year_start_month = serializers.IntegerField(min_value=1, max_value=12)
+
+    class Meta:
+        model = Workspace
+        fields = [
+            "name",
+            "datev_consultant",
+            "datev_client",
+            "datev_account_length",
+            "datev_chart",
+            "datev_tax_key_19",
+            "datev_tax_key_7",
+            "fiscal_year_start_month",
+        ]
+
+
 class SessionSerializer(serializers.Serializer):
     demo_mode = serializers.BooleanField()
     ai_enabled = serializers.BooleanField(help_text="Ob PDFs und Fotos mit KI gelesen werden.")

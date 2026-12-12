@@ -152,3 +152,20 @@ test('Administration pflegt Freigaberegeln', async ({ page }) => {
   await page.getByRole('button', { name: 'Regel für Tobias Lenz löschen' }).click()
   await expect(page.getByText('ab 20.000,00 €')).toHaveCount(0)
 })
+
+test('Export für den Steuerberater mit Belegen und DATEV-Format', async ({ page }) => {
+  await startDemo(page)
+  await page.goto('/export')
+  await expect(page.getByText(/6 freigegebene Rechnungen/)).toBeVisible()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'DATEV-Format (Beta)' }).click()
+  const file = await download
+  expect(file.suggestedFilename()).toMatch(/^Export_002_\d{4}-\d{2}-\d{2}\.zip$/)
+  await expect(page.getByText('Nichts zu exportieren')).toBeVisible()
+  await expect(page.getByText(/Export 2, DATEV-Format \(Beta\)/)).toBeVisible()
+
+  const again = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Erneut exportieren' }).first().click()
+  await again
+  await expect(page.getByText('Wiederholung von Export 2')).toBeVisible()
+})

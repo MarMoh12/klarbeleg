@@ -30,6 +30,38 @@ APPROVAL_RULES = [
     ("5000", None, "lead"),
 ]
 
+# Beispielkonten aus dem SKR03. Die endgültige Zuordnung stimmt ein Betrieb mit seinem Steuerberater ab.
+ACCOUNTS = [
+    ("3400", "Wareneingang 19 % Vorsteuer"),
+    ("4210", "Miete"),
+    ("4240", "Gas, Strom, Wasser"),
+    ("4250", "Reinigung"),
+    ("4360", "Versicherungen"),
+    ("4530", "Laufende Kfz-Betriebskosten"),
+    ("4540", "Kfz-Reparaturen"),
+    ("4806", "Wartungskosten für Hard- und Software"),
+    ("4920", "Telefon"),
+    ("4930", "Bürobedarf"),
+    ("4985", "Werkzeuge und Kleingeräte"),
+]
+SUPPLIER_ACCOUNTS = {
+    "papier": "4930",
+    "strom": "4240",
+    "software": "4806",
+    "rohr": "3400",
+    "sanitaer": "3400",
+    "reinigung": "4250",
+    "auto": "4540",
+    "tank": "4530",
+    "werkzeug": "4985",
+    "telefon": "4920",
+    "versicherung": "4360",
+    "miete": "4210",
+}
+# Berater- und Mandantennummer für den DATEV-Export der Demo, kleinste zulässige Werte
+DATEV_CONSULTANT = 1001
+DATEV_CLIENT = 1
+
 COST_CENTERS = [
     ("100", "Verwaltung"),
     ("200", "Heizung und Sanitär"),

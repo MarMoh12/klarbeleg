@@ -11,9 +11,14 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from invoices import ai
-from workspaces.access import IsAdmin, WorkspaceScoped
+from workspaces.access import IsAdmin, WorkspaceScoped, current_user
 from workspaces.models import User, Workspace
-from workspaces.serializers import LoginSerializer, ManagedUserSerializer, SessionSerializer
+from workspaces.serializers import (
+    CompanySettingsSerializer,
+    LoginSerializer,
+    ManagedUserSerializer,
+    SessionSerializer,
+)
 
 
 def session_response(request: Request) -> Response:
@@ -75,6 +80,23 @@ class LogoutView(APIView):
     def post(self, request: Request) -> Response:
         logout(request._request)
         return session_response(request)
+
+
+class CompanySettingsView(APIView):
+    permission_classes = [IsAdmin]
+
+    @extend_schema(responses=CompanySettingsSerializer)
+    def get(self, request: Request) -> Response:
+        return Response(CompanySettingsSerializer(current_user(request).workspace).data)
+
+    @extend_schema(request=CompanySettingsSerializer, responses=CompanySettingsSerializer)
+    def patch(self, request: Request) -> Response:
+        serializer = CompanySettingsSerializer(
+            current_user(request).workspace, data=request.data, partial=True
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
 
 
 class UserViewSet(
