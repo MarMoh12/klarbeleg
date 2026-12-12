@@ -2,6 +2,27 @@
 
 Kurz festgehalten: was entschieden wurde und warum.
 
+## Umfang
+
+Klarbeleg soll Geschäftsführer kleiner Betriebe überzeugen, nicht alles können. Im Mittelpunkt steht ein Ablauf, den ein Besucher in etwa zwei Minuten selbst durchspielt: Rechnung hochladen, ausgelesene Felder prüfen, Warnung sehen, als Geschäftsführung am Handy freigeben, für den Steuerberater exportieren.
+
+Gegenüber dem ursprünglichen Plan gestrichen:
+
+- Eingangspostfach per IMAP
+- Vertretung bei Abwesenheit und Erinnerung nach drei Tagen
+- Freigaberegeln nach Kostenstelle oder Lieferant. Es gibt nur Regeln nach Betrag.
+- KoSIT-Validator. Die Oberfläche sagt deshalb nie, eine E-Rechnung sei vollständig gültig.
+
+Echter Mailversand bleibt: an die eigene, per Code bestätigte Adresse des Besuchers, mit den Grenzen aus den Arbeitsregeln.
+
+## KI-Anbieter
+
+Rechnungen ohne strukturierte Daten liest ein Modell von OpenAI aus. Gewählt wird ein günstiges Modell, das auf dem eigenen Testsatz gute Trefferquoten erreicht. Modell und Schlüssel kommen aus Umgebungsvariablen. Vor dem Hochladen steht, dass das Dokument an OpenAI übertragen wird.
+
+## Geführte Tour
+
+Beim ersten Besuch bietet ein Fenster einen kurzen Rundgang an. Er entsteht nach dem Meilenstein Freigabe, wenn der ganze Ablauf steht, und lässt den Besucher die Schritte selbst ausführen.
+
 ## Name und Beispielfirma
 
 Das Produkt heißt **Klarbeleg**, die Firma in der Demo **Haselbrück Gebäudetechnik GmbH**. Zu beiden fand eine Websuche im Dezember 2026 kein bestehendes Unternehmen. Eine Markenrecherche ersetzt das nicht. Die Lieferanten sind erfunden und nicht einzeln geprüft.
