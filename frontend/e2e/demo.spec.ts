@@ -13,16 +13,18 @@ async function expectNoSidewaysScrolling(page: Page) {
   expect(overflow).toBeLessThanOrEqual(0)
 }
 
-test.beforeEach(({ page }) => {
+test.beforeEach(async ({ page }) => {
   page.on('pageerror', (error) => {
     throw error
   })
+  // Der Rundgang hat einen eigenen Test und soll hier nicht dazwischenkommen.
+  await page.addInitScript(() => localStorage.setItem('klarbeleg-tour-angeboten', '1'))
 })
 
 test('Startseite zeigt, wovor Klarbeleg warnt', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByText('84,20 € Skonto sichern')).toBeVisible()
-  await page.getByRole('button', { name: 'Doppelte Rechnung' }).click()
+  await page.getByRole('button', { name: 'Doppelte Rechnung', exact: true }).click()
   await expect(page.getByText('haben Sie schon am')).toBeVisible()
   await page.getByRole('button', { name: 'Falsche Bankverbindung' }).click()
   await expect(page.getByText('gehört nicht zum bekannten Konto')).toBeVisible()

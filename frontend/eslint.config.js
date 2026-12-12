@@ -7,4 +7,11 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.strict,
   reactHooks.configs.flat.recommended,
+  {
+    // Hilfsskripte laufen in Node und steuern einen Browser.
+    files: ['scripts/**'],
+    languageOptions: {
+      globals: { process: 'readonly', URL: 'readonly', localStorage: 'readonly', window: 'readonly' },
+    },
+  },
 )

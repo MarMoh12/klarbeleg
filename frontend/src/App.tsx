@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router'
 
 import { useSession } from './api/hooks'
 import { AppLayout, MorePage } from './components/AppLayout'
+import { Tour } from './components/Tour'
 import { Loaded } from './components/ui'
 import { ApprovalLinkPage } from './pages/ApprovalLinkPage'
 import { ApprovalsPage } from './pages/ApprovalsPage'
@@ -40,6 +41,8 @@ export function App() {
   }, [pathname])
 
   return (
+    <>
+    <Tour />
     <Routes>
       <Route path="/impressum" element={<ImprintPage />} />
       <Route path="/datenschutz" element={<PrivacyPage />} />
@@ -119,5 +122,6 @@ export function App() {
         }
       />
     </Routes>
+    </>
   )
 }

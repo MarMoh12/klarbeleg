@@ -1,10 +1,13 @@
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, LoaderCircle } from 'lucide-react'
+import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 
 import type { Session } from '../api/client'
 import { useStartDemo } from '../api/hooks'
 import { MEETING_URL } from '../components/DemoBar'
 import { HeroDemo } from '../components/HeroDemo'
+import { markTourOffered } from '../components/Tour'
+import { type SampleKey, useSample } from '../api/invoices'
 import { Button, ErrorNotice, Logo } from '../components/ui'
 
 const BENEFITS = [
@@ -84,6 +87,7 @@ export function LandingPage({ session }: { session: Session }) {
           <div className="mt-10 lg:mt-12">
             <HeroDemo />
           </div>
+          <TryOut session={session} />
         </main>
       </div>
 
@@ -144,5 +148,64 @@ export function Footer() {
         </Link>
       </div>
     </footer>
+  )
+}
+
+const TRY: [SampleKey, string, string][] = [
+  ['einvoice', 'E-Rechnung prüfen', 'Felder füllen sich von selbst'],
+  ['duplicate', 'Doppelte Rechnung', 'wird erkannt und gesperrt'],
+  ['fraud', 'Betrugsversuch', 'neue Bankverbindung fällt auf'],
+]
+
+/** Drei Beispielrechnungen, die direkt in der Prüfansicht landen. */
+function TryOut({ session }: { session: Session }) {
+  const navigate = useNavigate()
+  const startDemo = useStartDemo()
+  const sample = useSample()
+  const [busy, setBusy] = useState<SampleKey | null>(null)
+  const error = startDemo.error ?? sample.error
+
+  const open = async (key: SampleKey) => {
+    setBusy(key)
+    markTourOffered()
+    try {
+      const current = session.user ? session : await startDemo.mutateAsync()
+      if (current.user?.role !== 'accounting' && current.user?.role !== 'admin') {
+        void navigate('/rechnungen')
+        return
+      }
+      const invoice = await sample.mutateAsync(key)
+      void navigate(`/rechnungen/${invoice.id}`)
+    } catch {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <div className="mt-8">
+      <p className="mb-3 font-semibold">Oder direkt mit einer Beispielrechnung ausprobieren:</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {TRY.map(([key, title, hint]) => (
+          <button
+            key={key}
+            type="button"
+            disabled={busy !== null}
+            onClick={() => void open(key)}
+            className="flex items-center justify-between gap-3 rounded-xl border border-line bg-white px-4 py-3 text-left hover:border-link disabled:opacity-60"
+          >
+            <span>
+              <span className="block font-semibold text-navy">{title}</span>
+              <span className="block text-sm text-muted">{hint}</span>
+            </span>
+            {busy === key ? (
+              <LoaderCircle size={20} className="shrink-0 animate-spin text-link" aria-hidden />
+            ) : (
+              <ArrowRight size={20} className="shrink-0 text-link" aria-hidden />
+            )}
+          </button>
+        ))}
+      </div>
+      {error && <ErrorNotice error={error} />}
+    </div>
   )
 }

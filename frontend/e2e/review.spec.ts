@@ -13,10 +13,12 @@ const PNG = Buffer.from(
   'base64',
 )
 
-test.beforeEach(({ page }) => {
+test.beforeEach(async ({ page }) => {
   page.on('pageerror', (error) => {
     throw error
   })
+  // Der Rundgang hat einen eigenen Test und soll hier nicht dazwischenkommen.
+  await page.addInitScript(() => localStorage.setItem('klarbeleg-tour-angeboten', '1'))
 })
 
 test('E-Rechnung wird ohne Abtippen gelesen und zur Freigabe gegeben', async ({ page }) => {
