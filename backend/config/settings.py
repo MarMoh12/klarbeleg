@@ -111,7 +111,7 @@ FILES_ROOT = Path(os.environ.get("FILES_ROOT", "/data/files"))
 MAX_UPLOAD_BYTES = 10_000_000
 DEMO_MAX_UPLOADS = int(os.environ.get("DEMO_MAX_UPLOADS", "25"))
 # Über alle Demos einer IP-Adresse am Tag, damit niemand mit neuen Demos das KI-Budget aufbraucht
-DEMO_IP_UPLOADS = int(os.environ.get("DEMO_IP_UPLOADS", "30"))
+DEMO_IP_UPLOADS = int(os.environ.get("DEMO_IP_UPLOADS", "10"))
 
 # Adresse der Anwendung, für Links in Mails
 PUBLIC_URL = os.environ.get("PUBLIC_URL", "http://localhost:8090").rstrip("/")
