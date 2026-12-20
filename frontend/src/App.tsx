@@ -11,7 +11,6 @@ import { InvoicePage } from './pages/InvoicePage'
 import { InvoicesPage } from './pages/InvoicesPage'
 import { LandingPage } from './pages/LandingPage'
 import { ExportPage } from './pages/ExportPage'
-import { ImprintPage, PrivacyPage } from './pages/LegalPages'
 import { LoginPage } from './pages/LoginPage'
 import { OutboxPage } from './pages/OutboxPage'
 import { OverviewPage } from './pages/OverviewPage'
@@ -44,8 +43,6 @@ export function App() {
     <>
     <Tour />
     <Routes>
-      <Route path="/impressum" element={<ImprintPage />} />
-      <Route path="/datenschutz" element={<PrivacyPage />} />
       <Route path="/freigabe/:token" element={<ApprovalLinkPage />} />
       <Route
         path="*"

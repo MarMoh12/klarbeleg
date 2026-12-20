@@ -1,6 +1,6 @@
 import { ArrowRight, LoaderCircle } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 
 import type { Session } from '../api/client'
 import { useStartDemo } from '../api/hooks'
@@ -140,12 +140,12 @@ export function Footer() {
           Klarbeleg ersetzt kein revisionssicheres Archiv nach GoBD. Die Archivierung übernimmt das
           System Ihres Steuerberaters.
         </p>
-        <Link to="/impressum" className="hover:underline">
+        <a href="https://mohrmann-it.de/impressum" className="hover:underline">
           Impressum
-        </Link>
-        <Link to="/datenschutz" className="hover:underline">
+        </a>
+        <a href="https://mohrmann-it.de/datenschutz" className="hover:underline">
           Datenschutz
-        </Link>
+        </a>
       </div>
     </footer>
   )

@@ -23,6 +23,8 @@ Rechnungen ohne strukturierte Daten liest ein Modell von OpenAI aus. Gewählt wi
 
 **Entschieden (20.12.2026):** Das KI-Budget ist auf 1 USD am Tag begrenzt. Damit eine einzelne IP-Adresse es nicht über immer neue Demos allein aufbraucht, sind im Demo-Modus höchstens 10 hochgeladene Rechnungen je IP-Adresse und Tag möglich (`DEMO_IP_UPLOADS`), über alle Demos dieser Adresse. Gespeichert wird nur ein Hash aus IP-Adresse, Datum und `SECRET_KEY`, er verfällt nach einem Tag. Im Kundenbetrieb gilt die Grenze nicht, weil dort oft alle Mitarbeiter hinter einer gemeinsamen IP-Adresse arbeiten.
 
+**Entschieden (20.12.2026, abweichend von den Arbeitsregeln):** Klarbeleg hat kein eigenes Impressum und keine eigene Datenschutzseite, die Fußzeile verlinkt auf https://mohrmann-it.de/impressum und https://mohrmann-it.de/datenschutz. Wunsch von Marcel: eine Stelle für alle Rechtstexte. Was nur die Demo betrifft (Löschung nach 24 Stunden, IP-Zählung, OpenRouter, Turnstile), steht als Textbaustein in `docs/datenschutz-klarbeleg.md` und gehört in die Datenschutzerklärung der Website.
+
 ## Geführte Tour
 
 Beim ersten Besuch bietet ein Fenster einen kurzen Rundgang an. Er entsteht nach dem Meilenstein Freigabe, wenn der ganze Ablauf steht, und lässt den Besucher die Schritte selbst ausführen.

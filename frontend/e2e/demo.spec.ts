@@ -104,8 +104,6 @@ test('Keine Seite muss seitlich gescrollt werden', async ({ page }) => {
     ['/rechnungen', 'Rechnungen'],
     ['/lieferanten', 'Lieferanten'],
     ['/benutzer', 'Benutzer'],
-    ['/impressum', 'Impressum'],
-    ['/datenschutz', 'Datenschutz'],
   ] as const) {
     await page.goto(path)
     await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible()
