@@ -18,6 +18,8 @@ x-env: &env
   PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8090}
   OPENAI_MODEL: ${OPENAI_MODEL:-gpt-6.1-terra}
   OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+  # Für die Browser-Tests AI_ENABLED=false setzen, sie erwarten ein Auslesen von Hand
+  AI_ENABLED: ${AI_ENABLED:-true}
   AI_PRICE_INPUT_PER_MILLION: ${AI_PRICE_INPUT_PER_MILLION:-1.00}
   AI_PRICE_OUTPUT_PER_MILLION: ${AI_PRICE_OUTPUT_PER_MILLION:-5.00}
   AI_DAILY_BUDGET_USD: ${AI_DAILY_BUDGET_USD:-1}
