@@ -117,6 +117,19 @@ def test_demo_upload_limit(api, settings):
     assert "Demo zurücksetzen" in response.data["detail"]
 
 
+def test_demo_upload_limit_per_ip_spans_new_demos(api, stranger, settings):
+    settings.DEMO_IP_UPLOADS = 2
+    assert upload(api, SimpleUploadedFile("a.jpg", photo())).status_code == 201
+    other_demo = client_for(stranger)  # neue Demo, gleiche IP-Adresse
+    assert upload(other_demo, SimpleUploadedFile("b.jpg", photo())).status_code == 201
+    response = upload(other_demo, SimpleUploadedFile("c.jpg", photo()))
+    assert response.status_code == 400
+    assert "morgen" in response.data["detail"]
+    other_ip = client_for(stranger)
+    other_ip.defaults["REMOTE_ADDR"] = "203.0.113.7"
+    assert upload(other_ip, SimpleUploadedFile("d.jpg", photo())).status_code == 201
+
+
 def test_approvers_cannot_upload_or_edit(user):
     approver = client_for(colleague(user, Role.APPROVER))
     assert upload(approver, SimpleUploadedFile("a.jpg", photo())).status_code == 403

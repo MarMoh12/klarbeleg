@@ -57,7 +57,9 @@ export function PrivacyPage() {
       <h2>Ihre IP-Adresse</h2>
       <p>
         Um die Demo vor Missbrauch zu schützen, zählen wir für höchstens eine Stunde, wie viele
-        Anfragen von einer IP-Adresse kommen. Außerdem führt der Server ein Zugriffsprotokoll.
+        Anfragen von einer IP-Adresse kommen, und für höchstens einen Tag, wie viele Rechnungen von
+        ihr hochgeladen werden. Für diese Zählung speichern wir die IP-Adresse nur unkenntlich
+        gemacht. Außerdem führt der Server ein Zugriffsprotokoll.
       </p>
       <h2>Auslesen mit KI</h2>
       <p>

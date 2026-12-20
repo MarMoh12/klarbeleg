@@ -110,6 +110,8 @@ WHITENOISE_IMMUTABLE_FILE_TEST = r"^/assets/.+-[A-Za-z0-9_-]{8}\..+$"
 FILES_ROOT = Path(os.environ.get("FILES_ROOT", "/data/files"))
 MAX_UPLOAD_BYTES = 10_000_000
 DEMO_MAX_UPLOADS = int(os.environ.get("DEMO_MAX_UPLOADS", "25"))
+# Über alle Demos einer IP-Adresse am Tag, damit niemand mit neuen Demos das KI-Budget aufbraucht
+DEMO_IP_UPLOADS = int(os.environ.get("DEMO_IP_UPLOADS", "30"))
 
 # Adresse der Anwendung, für Links in Mails
 PUBLIC_URL = os.environ.get("PUBLIC_URL", "http://localhost:8090").rstrip("/")
@@ -138,7 +140,7 @@ OPENAI_BASE_URL = os.environ.get("OPENAI_BASE_URL") or None
 AI_ENABLED = env_bool("AI_ENABLED", True)
 AI_REASONING_EFFORT = os.environ.get("AI_REASONING_EFFORT", "")
 AI_DAILY_CALLS = int(os.environ.get("AI_DAILY_CALLS", "300"))
-AI_DAILY_BUDGET = Decimal(os.environ.get("AI_DAILY_BUDGET_USD", "3"))
+AI_DAILY_BUDGET = Decimal(os.environ.get("AI_DAILY_BUDGET_USD", "1"))
 AI_PRICE_INPUT_PER_MILLION = Decimal(os.environ.get("AI_PRICE_INPUT_PER_MILLION", "1.00"))
 AI_PRICE_OUTPUT_PER_MILLION = Decimal(os.environ.get("AI_PRICE_OUTPUT_PER_MILLION", "5.00"))
 DEMO_AI_CALLS = int(os.environ.get("DEMO_AI_CALLS", "15"))

@@ -21,6 +21,8 @@ Rechnungen ohne strukturierte Daten liest ein Modell von OpenAI aus. Gewählt wi
 
 **Entschieden (20.12.2026):** Der Zugang läuft über OpenRouter statt direkt bei OpenAI, weil Marcel dort schon ein Guthaben und Schlüssel mit Ausgabenlimit verwaltet. Das Modell bleibt eines von OpenAI. Technisch ändert sich nur die Adresse (`OPENAI_BASE_URL`), ohne sie geht es wie bisher direkt zu OpenAI. Modell ist GPT-6.1 Terra, weil es im eigenen Testsatz alle Felder richtig las und GPT-6 Luna nicht (Zahlen in `docs/erkennung.md`). Die Hinweise beim Hochladen und auf der Datenschutzseite nennen OpenRouter als Zwischenstelle; wer direkt bei OpenAI anbindet, passt diese Texte an.
 
+**Entschieden (20.12.2026):** Das KI-Budget ist auf 1 USD am Tag begrenzt. Damit eine einzelne IP-Adresse es nicht über immer neue Demos allein aufbraucht, sind im Demo-Modus höchstens 30 hochgeladene Rechnungen je IP-Adresse und Tag möglich (`DEMO_IP_UPLOADS`), über alle Demos dieser Adresse. Gespeichert wird nur ein Hash aus IP-Adresse, Datum und `SECRET_KEY`, er verfällt nach einem Tag. Im Kundenbetrieb gilt die Grenze nicht, weil dort oft alle Mitarbeiter hinter einer gemeinsamen IP-Adresse arbeiten.
+
 ## Geführte Tour
 
 Beim ersten Besuch bietet ein Fenster einen kurzen Rundgang an. Er entsteht nach dem Meilenstein Freigabe, wenn der ganze Ablauf steht, und lässt den Besucher die Schritte selbst ausführen.

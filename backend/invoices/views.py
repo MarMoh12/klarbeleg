@@ -1,6 +1,8 @@
+import hashlib
 from typing import Any
 
 from django.conf import settings
+from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Count, DecimalField, Q, Sum, Value
 from django.db.models.functions import Coalesce
@@ -14,6 +16,7 @@ from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.parsers import MultiPartParser
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.throttling import BaseThrottle
 from rest_framework.views import APIView
 
 from approvals.serializers import DecisionSerializer
@@ -44,8 +47,8 @@ def start_reading(invoice: Invoice) -> None:
     transaction.on_commit(lambda: read_invoice_task.defer(invoice_id=str(invoice.pk)))
 
 
-def check_upload_quota(workspace: Any, count: int) -> None:
-    """In der Demo ist die Zahl der Uploads je Besucher begrenzt."""
+def check_upload_quota(request: Request, workspace: Any, count: int) -> None:
+    """In der Demo ist die Zahl der Uploads je Besucher und je IP-Adresse begrenzt."""
     if not workspace.is_demo:
         return
     used = Invoice.objects.for_workspace(workspace).exclude(channel=InvoiceChannel.SEED).count()
@@ -56,6 +59,19 @@ def check_upload_quota(workspace: Any, count: int) -> None:
                 "Mit „Demo zurücksetzen“ beginnen Sie neu."
             }
         )
+    # Neue Demos fangen bei null an, deshalb zählt zusätzlich die IP-Adresse, nur als Hash gespeichert.
+    ip = BaseThrottle().get_ident(request)
+    secret = f"{settings.SECRET_KEY}{ip}{timezone.localdate()}"
+    key = "uploads-ip-" + hashlib.sha256(secret.encode()).hexdigest()
+    cache.add(key, 0, timeout=24 * 60 * 60)
+    if cache.get(key, 0) + count > settings.DEMO_IP_UPLOADS:
+        raise ValidationError(
+            {
+                "detail": "Von Ihrem Anschluss kamen heute schon viele Rechnungen. "
+                "Bitte versuchen Sie es morgen wieder."
+            }
+        )
+    cache.incr(key, count)
 
 
 @extend_schema_view(
@@ -175,7 +191,7 @@ class InvoiceViewSet(
         serializer = UploadSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         files = serializer.validated_data["files"]
-        check_upload_quota(self.workspace, len(files))
+        check_upload_quota(request, self.workspace, len(files))
         results = []
         for file in files:
             try:
@@ -206,7 +222,7 @@ class InvoiceViewSet(
             raise NotFound
         serializer = SampleSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        check_upload_quota(self.workspace, 1)
+        check_upload_quota(request, self.workspace, 1)
         filename, content = sample_file(serializer.validated_data["key"], self.workspace)
         invoice = receive(
             workspace=self.workspace,
