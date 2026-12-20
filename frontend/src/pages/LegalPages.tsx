@@ -61,8 +61,8 @@ export function PrivacyPage() {
       </p>
       <h2>Auslesen mit KI</h2>
       <p>
-        PDFs ohne E-Rechnungsdaten und Fotos werden zum Auslesen an OpenAI übertragen, bei PDFs nur
-        der enthaltene Text. Nach eigener Angabe verwendet OpenAI Daten aus der Schnittstelle nicht
+        PDFs ohne E-Rechnungsdaten und Fotos werden zum Auslesen über den Vermittlungsdienst OpenRouter
+        an OpenAI übertragen, bei PDFs nur der enthaltene Text. Nach eigener Angabe verwendet OpenAI Daten aus der Schnittstelle nicht
         zum Trainieren seiner Modelle. E-Rechnungen werden ohne KI direkt gelesen.
       </p>
       <h2>Keine weiteren fremden Dienste</h2>

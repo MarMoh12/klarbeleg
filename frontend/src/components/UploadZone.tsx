@@ -120,7 +120,7 @@ export function UploadZone({ demo, aiEnabled }: { demo: boolean; aiEnabled: bool
           )}
           <p className="text-muted">
             {aiEnabled
-              ? 'E-Rechnungen werden direkt gelesen. Andere PDFs und Fotos werden zum Auslesen an OpenAI übertragen.'
+              ? 'E-Rechnungen werden direkt gelesen. Andere PDFs und Fotos werden zum Auslesen über OpenRouter an OpenAI übertragen.'
               : 'E-Rechnungen werden direkt gelesen. Andere PDFs und Fotos ergänzen Sie von Hand.'}
           </p>
         </div>

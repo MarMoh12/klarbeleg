@@ -28,4 +28,25 @@ Aufruf, mit eingetragenem `OPENAI_API_KEY`:
 docker compose run --rm test python manage.py evaluate_reading
 ```
 
-Ergebnis: steht noch aus. Die Messung braucht einen API-Schlüssel und wird hier eingetragen.
+Ein anderes Modell zum Vergleich: `--model <name>`. Die Kosten rechnet der Befehl mit
+`AI_PRICE_INPUT_PER_MILLION` und `AI_PRICE_OUTPUT_PER_MILLION`, sie müssen zum Modell passen.
+
+## Ergebnis vom 20.12.2026
+
+Beide Modelle über OpenRouter, gleicher Testsatz, je ein Durchlauf.
+
+| | GPT-6.1 Terra | GPT-6 Luna |
+|---|---:|---:|
+| Felder richtig | 240 von 240 (100 %) | 232 von 240 (96 %) |
+| Rechnungen komplett richtig | 20 von 20 | 13 von 20 |
+| Kosten je Rechnung | 0,00375 USD | 0,00043 USD |
+| Dauer im Schnitt | 6,4 Sekunden | 5,0 Sekunden |
+
+Fehler von GPT-6 Luna: fünfmal die USt-IdNr. bei Scans und Fotos, einmal Skonto (Prozent und Datum)
+bei einem PDF, einmal das Fälligkeitsdatum bei einem Foto. Die eingeschleuste Anweisung in
+Rechnung 20 hat keines der Modelle befolgt.
+
+**Gewählt: GPT-6.1 Terra.** Der Preisunterschied ist bei wenigen Rechnungen am Tag unerheblich,
+ein falsch gelesener Wert kostet dagegen Zeit beim Prüfen. Der Testsatz ist klein und selbst
+erzeugt, die Quote gilt deshalb nur für Rechnungen dieser Art und ist keine Zusage für jeden Beleg.
+Deshalb markiert Klarbeleg unsichere Werte weiterhin zum Prüfen.

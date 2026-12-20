@@ -168,10 +168,12 @@ def check_limits(workspace: Workspace) -> None:
 
 
 def complete(content: list[dict[str, Any]]) -> Completion:
-    """Ein Aufruf bei OpenAI. In Tests wird diese Funktion ersetzt."""
+    """Ein Aufruf bei OpenAI oder einem kompatiblen Dienst. In Tests wird diese Funktion ersetzt."""
     from openai import OpenAI
 
-    client = OpenAI(api_key=settings.OPENAI_API_KEY, timeout=60, max_retries=1)
+    client = OpenAI(
+        api_key=settings.OPENAI_API_KEY, base_url=settings.OPENAI_BASE_URL, timeout=60, max_retries=1
+    )
     options: dict[str, Any] = {}
     if settings.AI_REASONING_EFFORT:
         options["reasoning"] = {"effort": settings.AI_REASONING_EFFORT}

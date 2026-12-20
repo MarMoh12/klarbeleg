@@ -206,11 +206,13 @@ def test_demo_limit_per_visitor(api, user, settings, model):
     assert "bereits alle" in invoice.audit_entries.get(action=AuditAction.READ).note
 
 
-def test_costs_are_recorded(api, user, model):
+def test_costs_are_recorded(api, user, settings, model):
+    settings.AI_PRICE_INPUT_PER_MILLION = Decimal("1.00")
+    settings.AI_PRICE_OUTPUT_PER_MILLION = Decimal("5.00")
     upload(api, "rechnung.pdf", plain_pdf(user))
     call = AiCall.objects.get()
     assert (call.input_tokens, call.output_tokens) == (1200, 400)
-    assert call.cost == Decimal("0.000320")
+    assert call.cost == Decimal("0.003200")
 
 
 def test_failed_call_falls_back_to_manual(api, user, monkeypatch, model):

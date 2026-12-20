@@ -19,6 +19,8 @@ Echter Mailversand bleibt: an die eigene, per Code bestätigte Adresse des Besuc
 
 Rechnungen ohne strukturierte Daten liest ein Modell von OpenAI aus. Gewählt wird ein günstiges Modell, das auf dem eigenen Testsatz gute Trefferquoten erreicht. Modell und Schlüssel kommen aus Umgebungsvariablen. Vor dem Hochladen steht, dass das Dokument an OpenAI übertragen wird.
 
+**Entschieden (20.12.2026):** Der Zugang läuft über OpenRouter statt direkt bei OpenAI, weil Marcel dort schon ein Guthaben und Schlüssel mit Ausgabenlimit verwaltet. Das Modell bleibt eines von OpenAI. Technisch ändert sich nur die Adresse (`OPENAI_BASE_URL`), ohne sie geht es wie bisher direkt zu OpenAI. Modell ist GPT-6.1 Terra, weil es im eigenen Testsatz alle Felder richtig las und GPT-6 Luna nicht (Zahlen in `docs/erkennung.md`). Die Hinweise beim Hochladen und auf der Datenschutzseite nennen OpenRouter als Zwischenstelle; wer direkt bei OpenAI anbindet, passt diese Texte an.
+
 ## Geführte Tour
 
 Beim ersten Besuch bietet ein Fenster einen kurzen Rundgang an. Er entsteht nach dem Meilenstein Freigabe, wenn der ganze Ablauf steht, und lässt den Besucher die Schritte selbst ausführen.

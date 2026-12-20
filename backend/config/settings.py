@@ -132,13 +132,15 @@ TURNSTILE_SECRET_KEY = os.environ.get("TURNSTILE_SECRET_KEY", "")
 
 # Auslesen mit KI. Ohne Schlüssel bleibt die Anwendung voll benutzbar, nur ohne KI.
 OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
-OPENAI_MODEL = os.environ.get("OPENAI_MODEL", "gpt-6-luna")
+OPENAI_MODEL = os.environ.get("OPENAI_MODEL", "gpt-6.1-terra")
+# Leer heißt: direkt bei OpenAI. Für OpenRouter https://openrouter.ai/api/v1 eintragen.
+OPENAI_BASE_URL = os.environ.get("OPENAI_BASE_URL") or None
 AI_ENABLED = env_bool("AI_ENABLED", True)
 AI_REASONING_EFFORT = os.environ.get("AI_REASONING_EFFORT", "")
 AI_DAILY_CALLS = int(os.environ.get("AI_DAILY_CALLS", "300"))
 AI_DAILY_BUDGET = Decimal(os.environ.get("AI_DAILY_BUDGET_USD", "3"))
-AI_PRICE_INPUT_PER_MILLION = Decimal(os.environ.get("AI_PRICE_INPUT_PER_MILLION", "0.10"))
-AI_PRICE_OUTPUT_PER_MILLION = Decimal(os.environ.get("AI_PRICE_OUTPUT_PER_MILLION", "0.50"))
+AI_PRICE_INPUT_PER_MILLION = Decimal(os.environ.get("AI_PRICE_INPUT_PER_MILLION", "1.00"))
+AI_PRICE_OUTPUT_PER_MILLION = Decimal(os.environ.get("AI_PRICE_OUTPUT_PER_MILLION", "5.00"))
 DEMO_AI_CALLS = int(os.environ.get("DEMO_AI_CALLS", "15"))
 
 COOKIE_SECURE = env_bool("COOKIE_SECURE", True)

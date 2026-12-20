@@ -33,7 +33,7 @@ flowchart LR
     Web --> Files[("Belege<br/>außerhalb des Web-Verzeichnisses")]
     Worker["Hintergrundaufgaben<br/>Procrastinate"] --> DB
     Worker --> Files
-    Worker -->|nur PDFs und Fotos ohne E-Rechnung| OpenAI["OpenAI"]
+    Worker -->|nur PDFs und Fotos ohne E-Rechnung| OpenAI["OpenAI über OpenRouter"]
     Worker -->|SMTP| Mail
 ```
 
