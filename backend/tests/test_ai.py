@@ -4,9 +4,11 @@ from decimal import Decimal
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.utils import timezone
 
 from audit.models import AuditAction
 from demo.documents import sample_file
+from demo.sample_data import SAMPLE_FILES
 from invoices import ai
 from invoices.extraction import ExtractedInvoice, ExtractedLine
 from invoices.models import AiCall, Invoice, InvoiceStatus
@@ -14,7 +16,8 @@ from invoices.reading import read_invoice
 from invoices.rendering import render_invoice
 from tests.test_intake import photo
 
-INVOICE_DATE = date(2026, 12, 6)
+# Wie die Beispielrechnung "discount": relativ zu heute, sonst passt das Datum im Beleg nicht.
+INVOICE_DATE = timezone.localdate() - timedelta(days=SAMPLE_FILES["discount"].days_ago)
 ANSWER = {
     "is_invoice": True,
     "supplier_name": "Sanitärgroßhandel Quellmoor KG",
